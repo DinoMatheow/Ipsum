@@ -29,13 +29,17 @@ export function PlayerListItem({
       onDoubleClick={onDetail}
     >
       <span className="relative size-[34px] shrink-0">
-        {player.avatar && (
-          <img
-            className="size-full rounded-full border border-[#66505b] object-cover"
-            src={player.avatar}
-            alt=""
-          />
-        )}
+       {player.avatar ? (
+        <img
+          className="size-full rounded-full border border-[#66505b] object-cover"
+          src={player.avatar}
+          alt=""
+        />
+      ) : (
+        <span className="grid size-full place-items-center rounded-full border border-[#66505b] bg-primary/15 text-xs font-bold text-primary">
+          {player.name.slice(0, 2).toUpperCase()}
+        </span>
+      )}
         {assigned && !mobile && (
           <i className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full border border-card bg-primary text-primary-foreground">
             <Check size={9} />

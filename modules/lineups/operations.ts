@@ -2,11 +2,12 @@ import type { Player } from '@/modules/players/types/player'
 import { rotationOrder } from './config/volleyball'
 import type { Lineup, PlayerPlacement, Point, SportKey } from './types/lineup'
 
-export function canPlay(player: Player, sport: SportKey) {
-  return (
-    player.sports?.includes(sport) &&
-    (sport !== 'football' || player.gender === 'male')
-  )
+
+export function canPlay(
+  player: Player,
+  sport: SportKey,
+): boolean {
+  return player.sports.includes(sport)
 }
 
 export function playerSlot(lineup: Lineup, playerId: string) {

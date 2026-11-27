@@ -1,5 +1,4 @@
 'use client'
-
 import { BoardToolbar } from '@/modules/lineups/components/board-toolbar'
 import { TacticalBoard } from '@/modules/lineups/components/tactical-board'
 import { positionNames } from '@/modules/lineups/config/sports'
@@ -20,6 +19,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LineupSummary } from './lineup-summary'
 import { SportsTabs } from './sports-tabs'
 import { TeamHeader } from './team-header'
+
 
 export default function TeamBoard() {
   const [sport, setSport] = useState<SportKey>('football')
