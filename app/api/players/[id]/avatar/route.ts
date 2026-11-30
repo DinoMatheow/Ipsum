@@ -33,11 +33,12 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const localTest = isLocalTestRequest(request)
-  const localAdmin = isLocalTeamAdmin(request)
-  if (!isSameOrigin(request) && !localTest) {
-    return errorResponse(avatarAccessMessage, 403)
-  }
+ const localTest = isLocalTestRequest(request)
+const localAdmin = isLocalTeamAdmin(request)
+
+if (!isSameOrigin(request) && !localTest && !localAdmin) {
+  return errorResponse(avatarAccessMessage, 403)
+}
 
   try {
     const { id: requestedId } = await params
