@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { sports } from '@/modules/lineups/config/sports'
 import { playerColumns } from '@/modules/players/player-columns'
+import { isLocalTeamAdmin } from '@/modules/teamboard/server/local-admin'
 import {
   descriptionMaxLength,
   nicknameMaxLength,
@@ -30,9 +31,12 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!isLocalTestRequest(request)) {
-    return errorResponse(playerEditingDisabledMessage, 403)
-  }
+  const localTest = isLocalTestRequest(request)
+const localAdmin = isLocalTeamAdmin(request)
+
+if (!localTest && !localAdmin) {
+  return errorResponse(playerEditingDisabledMessage, 403)
+}
 
   const { id: requestedId } = await params
   const id = requestedId.toLowerCase()

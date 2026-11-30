@@ -6,6 +6,7 @@ import {
 import { playerColumns } from '@/modules/players/player-columns'
 import { playerWriteUnavailableMessage } from '@/modules/players/profile-settings'
 import { getAvatarAccess } from '@/modules/players/server/avatar-access'
+import { isLocalTeamAdmin } from '@/modules/teamboard/server/local-admin'
 import {
   AvatarInputError,
   optimizeAvatar,
@@ -33,6 +34,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const localTest = isLocalTestRequest(request)
+  const localAdmin = isLocalTeamAdmin(request)
   if (!isSameOrigin(request) && !localTest) {
     return errorResponse(avatarAccessMessage, 403)
   }
@@ -58,7 +60,7 @@ export async function POST(
       .select('avatar_path')
       .eq('id', id)
       .maybeSingle()
-    if (localTest && lookupError?.code === '42501') {
+    if ((localTest || localAdmin) && lookupError?.code === '42501') {
       return errorResponse(playerWriteUnavailableMessage, 503)
     }
     if (lookupError) throw lookupError
@@ -110,7 +112,7 @@ export async function POST(
           { id, path },
         )
       }
-      if (localTest && error.code === '42501') {
+      if ((localTest || localAdmin) && error.code === '42501') {
         return errorResponse(playerWriteUnavailableMessage, 503)
       }
       throw error
