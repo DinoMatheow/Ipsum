@@ -8,6 +8,7 @@ export function BoardToolbar({
   config,
   mode,
   formation,
+  lineupActionsDisabled,
   onModeChange,
   onFormationChange,
   onRotate,
@@ -16,6 +17,7 @@ export function BoardToolbar({
   config: SportConfig
   mode: LineupMode
   formation: string
+  lineupActionsDisabled: boolean
   onModeChange: (mode: LineupMode) => void
   onFormationChange: (formation: string) => void
   onRotate: () => void
@@ -50,6 +52,7 @@ export function BoardToolbar({
           aria-label="Modo de alineación"
         >
           <button
+            disabled={lineupActionsDisabled}
             aria-pressed={mode === 'tactical'}
             className={modeButton}
             onClick={() => onModeChange('tactical')}
@@ -57,6 +60,7 @@ export function BoardToolbar({
             Táctico
           </button>
           <button
+            disabled={lineupActionsDisabled}
             aria-pressed={mode === 'free'}
             className={modeButton}
             onClick={() => onModeChange('free')}
@@ -69,6 +73,7 @@ export function BoardToolbar({
             <span>{formation}</span>
             <ChevronDown size={13} />
             <select
+              disabled={lineupActionsDisabled}
               aria-label="Formación"
               className="absolute inset-0 w-full cursor-pointer opacity-0 [&_option]:bg-card [&_option]:text-white"
               value={formation}
@@ -82,14 +87,16 @@ export function BoardToolbar({
         )}
         {sport === 'volleyball' && (
           <button
-            className="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-[5px] border border-[#343039] bg-card px-2 text-[9px] text-[#e3dce4] hover:border-primary focus-visible:outline-primary max-[760px]:h-7 max-[760px]:px-1.5"
+            className="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-[5px] border border-[#343039] bg-card px-2 text-[9px] text-[#e3dce4] focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50 max-[760px]:h-7 max-[760px]:px-1.5"
+            disabled={lineupActionsDisabled}
             onClick={onRotate}
           >
             <RotateCw size={14} /> Rotar
           </button>
         )}
         <button
-          className="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-[5px] border border-transparent px-2 text-[9px] text-[#e3dce4] hover:border-primary focus-visible:outline-primary max-[760px]:h-7 max-[760px]:w-[29px] max-[760px]:justify-center max-[760px]:gap-0 max-[760px]:px-0 max-[760px]:text-[0px]"
+          className="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-[5px] border border-transparent px-2 text-[9px] text-[#e3dce4] focus-visible:outline-primary enabled:hover:border-primary disabled:cursor-not-allowed disabled:opacity-50 max-[760px]:h-7 max-[760px]:w-[29px] max-[760px]:justify-center max-[760px]:gap-0 max-[760px]:px-0 max-[760px]:text-[0px]"
+          disabled={lineupActionsDisabled}
           onClick={onClear}
         >
           <X size={14} /> Limpiar

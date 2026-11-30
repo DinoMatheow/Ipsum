@@ -1,11 +1,12 @@
+import { appName } from '@/lib/brand'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { QueryProvider } from '@/providers/query-provider'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'TeamBoard — El equipo, en juego',
-  description: 'Organiza alineaciones locales de fútbol 7, básquet y vóley con TeamBoard.',
+  title: `${appName} — El equipo, en juego`,
+  description: `Organiza las alineaciones de fútbol 7, básquet y vóley de tu equipo con ${appName}.`,
   generator: 'v0.app',
   icons: {
     icon: [
@@ -40,8 +41,8 @@ export default function RootLayout({
     <html lang="es">
       <body className="antialiased">
         <QueryProvider>
-        {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+          {children}
+          {process.env.NODE_ENV === 'production' && <Analytics />}
         </QueryProvider>
       </body>
     </html>

@@ -10,24 +10,22 @@ export function LineupSummary({
   lineup,
   mode,
   assignedCount,
+  connection,
 }: {
   config: SportConfig
   lineup: Lineup
   mode: LineupMode
   assignedCount: number
+  connection: { label: string; live: boolean }
 }) {
   return (
     <aside className="flex min-w-0 flex-col gap-[11px] max-[1120px]:hidden">
       <section className="rounded-[7px] border border-[#343039] bg-card px-3 py-[13px]">
         <div className="flex items-center justify-between [&_.section-kicker]:text-[8px]">
           <span className="section-kicker">COLABORACIÓN</span>
-          <span className="connection-state">
-            <i /> DEMO
+          <span className="connection-state" role="status">
+            {connection.live && <i />} {connection.label}
           </span>
-        </div>
-        <div className="mt-2.5 border-t border-[#37313a] pt-[9px] text-[9px] leading-[1.5] text-[#d0cad2]">
-          Los indicadores de presencia son demostrativos. Los cambios de
-          alineación se guardan localmente.
         </div>
       </section>
       <section className="rounded-[7px] border border-[#343039] bg-card px-3 py-[13px]">

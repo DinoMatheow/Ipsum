@@ -1,7 +1,7 @@
-
 import { positionNames } from '@/modules/lineups/config/sports'
 import type { ReactNode } from 'react'
 import type { Player } from '../types/player'
+import { PlayerAvatar } from './player-avatar'
 
 export type PlayerCardProps = {
   player: Player
@@ -11,17 +11,15 @@ export type PlayerCardProps = {
 }
 
 type Props = PlayerCardProps & {
-  render?: (
-    className: string,
-    label: string,
-    content: ReactNode,
-  ) => ReactNode
+  render?: (className: string, label: string, content: ReactNode) => ReactNode
 }
+
+export const pitchCardSize =
+  'h-[clamp(91px,11.2vw,119px)] w-[clamp(67px,8.3vw,90px)] max-[760px]:h-[clamp(73px,19vw,97px)] max-[760px]:w-[clamp(52px,14vw,72px)]'
 
 const cardSizes = {
   profile: 'h-48 w-36',
-  pitch:
-    'h-[clamp(91px,11.2vw,119px)] w-[clamp(67px,8.3vw,90px)] max-[760px]:h-[clamp(73px,19vw,97px)] max-[760px]:w-[clamp(52px,14vw,72px)]',
+  pitch: pitchCardSize,
   bench: 'h-[68px] w-[54px]',
 }
 
@@ -57,11 +55,9 @@ export function PlayerCard({
   const styles = typography[variant]
 
   const nickname = player.nickname?.trim()
-  const displayName =
-    player.showNickname && nickname ? nickname : player.name
+  const displayName = player.showNickname && nickname ? nickname : player.name
 
-  const showRealName =
-    !compact && displayName !== player.name
+  const showRealName = !compact && displayName !== player.name
 
   const initials = player.name
     .trim()
@@ -88,112 +84,64 @@ export function PlayerCard({
     player.name,
     nickname ? `Apodo: ${nickname}` : '',
     `Número ${player.number}`,
-    position
-      ? `Posición: ${positionNames[position] || position}`
-      : '',
+    position ? `Posición: ${positionNames[position] || position}` : '',
   ]
     .filter(Boolean)
     .join(', ')
 
   const content = (
     <div
-      className={`
-        relative flex h-full w-full flex-col
-        overflow-hidden bg-[#171218] p-[2px]
-        [clip-path:polygon(0_9%,50%_0,100%_9%,100%_78%,50%_100%,0_78%)]
-        ${selected ? 'bg-pink-100' : ''}
-      `}
+      className={`relative flex h-full w-full flex-col overflow-hidden bg-[#171218] p-[2px] [clip-path:polygon(0_9%,50%_0,100%_9%,100%_78%,50%_100%,0_78%)] ${selected ? 'bg-pink-100' : ''} `}
     >
-      <div
-        className="
-          relative flex min-h-0 flex-1 flex-col
-          overflow-hidden bg-gradient-to-br
-          from-[#fbe0e9] via-[#f3a6c1] to-[#d879a0]
-          [clip-path:polygon(0_9%,50%_0,100%_9%,100%_78%,50%_100%,0_78%)]
-        "
-      >
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-br from-[#fbe0e9] via-[#f3a6c1] to-[#d879a0] [clip-path:polygon(0_9%,50%_0,100%_9%,100%_78%,50%_100%,0_78%)]">
         {/* Fondo decorativo */}
         <span
           aria-hidden="true"
-          className="
-            pointer-events-none absolute inset-0
-            bg-[repeating-linear-gradient(125deg,transparent_0px,transparent_10px,#ffffff25_10px,#ffffff25_17px)]
-          "
+          className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(125deg,transparent_0px,transparent_10px,#ffffff25_10px,#ffffff25_17px)]"
         />
 
         {/* Número y posición */}
         <div
-          className={`
-            relative z-10 flex shrink-0
-            items-center justify-between px-[10%]
-            text-[#171218]
-            ${compact ? 'pt-[12%]' : 'pt-[14%]'}
-          `}
+          className={`relative z-10 flex shrink-0 items-center justify-between px-[10%] text-[#171218] ${compact ? 'pt-[12%]' : 'pt-[14%]'} `}
         >
-          <span className={`font-black leading-none ${styles.number}`}>
+          <span className={`leading-none font-black ${styles.number}`}>
             {player.number}
           </span>
 
           {!compact && position && (
-            <span className={`font-bold ${styles.position}`}>
-              {position}
-            </span>
+            <span className={`font-bold ${styles.position}`}>{position}</span>
           )}
         </div>
 
         {/* Fotografía */}
         <div className="relative z-10 flex min-h-0 flex-1 items-end justify-center">
-          {player.avatar ? (
-            <img
-              src={player.avatar}
-              alt=""
-              draggable={false}
-              className="
-                h-full w-[92%]
-                object-contain object-bottom
-              "
-            />
-          ) : (
-            <div
-              className="
-                m-auto grid aspect-square w-[55%]
-                place-items-center rounded-full
-                border border-black/20
-                bg-black/10 font-bold text-[#171218]
-              "
-              aria-hidden="true"
-            >
-              {initials}
-            </div>
-          )}
+          <PlayerAvatar
+            src={player.avatar}
+            className="h-full w-[92%] object-contain object-bottom"
+            fallback={
+              <div
+                className="m-auto grid aspect-square w-[55%] place-items-center rounded-full border border-black/20 bg-black/10 font-bold text-[#171218]"
+                aria-hidden="true"
+              >
+                {initials}
+              </div>
+            }
+          />
         </div>
 
         {/* Identidad del jugador */}
         <div
-          className={`
-            relative z-10 flex shrink-0 flex-col
-            items-center border-t border-pink-200/60
-            bg-[#171218] px-2 text-center
-            ${compact ? 'h-[30%]' : 'h-[32%] pt-1'}
-          `}
+          className={`relative z-10 flex shrink-0 flex-col items-center border-t border-pink-200/60 bg-[#171218] px-2 text-center ${compact ? 'h-[30%]' : 'h-[32%] pt-1'} `}
         >
           <span
-            className={`
-              w-full truncate font-black uppercase
-              leading-tight text-white
-              ${typography[variant].nickname}
-            `}
+            className={`w-full truncate leading-tight font-black text-white uppercase ${typography[variant].nickname} `}
           >
             {displayName}
           </span>
 
           {showRealName && (
             <span
-              className={`
-                w-full truncate font-medium
-                leading-tight text-pink-200
-                ${styles.name}
-              `}
+              className={`w-full truncate leading-tight font-medium text-pink-200 ${styles.name} `}
             >
               {player.name}
             </span>

@@ -1,17 +1,22 @@
+import { ErrorState } from '@/components/shared/error-state'
 import type { SportConfig } from '@/modules/lineups/types/lineup'
 import { Settings2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Player } from '../types/player'
 import { PlayerFilters, type PlayerFilter } from './player-filters'
+import { PlayerListSkeleton } from './player-list-skeleton'
 import { PlayerListItem } from './player-list-item'
 
 type PlayerListProps = {
   config: SportConfig
   eligible: Player[]
+  loading: boolean
+  unavailable: boolean
   usedIds: ReadonlySet<string>
   selectedId?: string
   mobileOpen: boolean
   onClose: () => void
+  onRetry: () => void
   onEdit: () => void
   onSelect: (player: Player) => void
   onSelectMobile: (player: Player) => void
@@ -21,10 +26,13 @@ type PlayerListProps = {
 export function PlayerList({
   config,
   eligible,
+  loading,
+  unavailable,
   usedIds,
   selectedId,
   mobileOpen,
   onClose,
+  onRetry,
   onEdit,
   onSelect,
   onSelectMobile,
@@ -43,8 +51,27 @@ export function PlayerList({
     )
   })
   const filters = { query, onQuery: setQuery, filter, onFilter: setFilter }
-  const renderPlayers = (mobile: boolean) =>
-    players.map((player) => (
+  function renderPlayers(mobile: boolean) {
+    if (loading) return <PlayerListSkeleton mobile={mobile} />
+    if (unavailable) {
+      return mobile ? (
+        <ErrorState message="No se pudo cargar el plantel." onRetry={onRetry} />
+      ) : null
+    }
+    if (players.length === 0) {
+      return (
+        <p
+          className="px-2 py-3 text-[11px] text-muted-foreground"
+          role="status"
+        >
+          {eligible.length === 0
+            ? `No hay jugadores elegibles para ${config.name}.`
+            : 'No hay jugadores que coincidan con los filtros.'}
+        </p>
+      )
+    }
+
+    return players.map((player) => (
       <PlayerListItem
         key={player.id}
         player={player}
@@ -56,6 +83,7 @@ export function PlayerList({
         onDetail={() => onDetail(player)}
       />
     ))
+  }
 
   return (
     <>
@@ -67,7 +95,8 @@ export function PlayerList({
           <div>
             <span className="section-kicker">PLANTEL · {config.short}</span>
             <h2>
-              Jugadores <span>{eligible.length}</span>
+              Jugadores{' '}
+              <span>{loading || unavailable ? '—' : eligible.length}</span>
             </h2>
           </div>
           <button
@@ -84,7 +113,9 @@ export function PlayerList({
         </div>
         <div className="border-t border-[#343039] px-3 py-2.5 text-[9px] text-[#c7c1c9]">
           <span className="mr-1 inline-block size-1.5 rounded-full bg-primary" />{' '}
-          {eligible.length} elegibles para {config.name}
+          {loading || unavailable
+            ? config.name
+            : `${eligible.length} elegibles para ${config.name}`}
         </div>
       </aside>
       {mobileOpen && (
@@ -99,7 +130,8 @@ export function PlayerList({
               <div>
                 <span className="section-kicker">PLANTEL · {config.name}</span>
                 <h2>
-                  Jugadores <span>{eligible.length}</span>
+                  Jugadores{' '}
+                  <span>{loading || unavailable ? '—' : eligible.length}</span>
                 </h2>
               </div>
               <button

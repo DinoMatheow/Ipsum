@@ -28,13 +28,13 @@ export const football: SportConfig = {
   },
 }
 export const initialFootball: Lineup = {
-  POR: 'player-4',
-  LI: 'player-8',
-  DEF: 'player-2',
-  MI: 'player-6',
-  MC: 'player-14',
-  MD: 'player-10',
-  DC: 'player-12',
+  POR: null,
+  LI: null,
+  DEF: null,
+  MI: null,
+  MC: null,
+  MD: null,
+  DC: null,
 }
 export const formations: Record<string, string[][]> = {
   '2-3-1': [['POR'], ['LI', 'DEF'], ['MI', 'MC', 'MD'], ['DC']],

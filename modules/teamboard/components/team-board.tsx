@@ -1,4 +1,7 @@
 'use client'
+import { appName } from '@/lib/brand'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorState } from '@/components/shared/error-state'
 import { BoardToolbar } from '@/modules/lineups/components/board-toolbar'
 import { TacticalBoard } from '@/modules/lineups/components/tactical-board'
 import { positionNames } from '@/modules/lineups/config/sports'
@@ -7,28 +10,58 @@ import { useLineupDnd } from '@/modules/lineups/hooks/use-lineup-dnd'
 import { useLineupSelection } from '@/modules/lineups/hooks/use-lineup-selection'
 import { canPlay, playerSlot } from '@/modules/lineups/operations'
 import type { SportKey } from '@/modules/lineups/types/lineup'
+import { PlayerAvatarUpload } from '@/modules/players/components/player-avatar-upload'
 import { PlayerBench } from '@/modules/players/components/player-bench'
 import { PlayerCard } from '@/modules/players/components/player-card'
 import { PlayerDetailDialog } from '@/modules/players/components/player-detail-dialog'
 import { PlayerEditor } from '@/modules/players/components/player-editor'
 import { PlayerList } from '@/modules/players/components/player-list'
-import type { Player } from '@/modules/players/types/player'
+import { useUploadAvatar } from '@/modules/players/hooks/use-upload-avatar'
+import { useUpdatePlayer } from '@/modules/players/hooks/use-update-player'
+import { playerEditingDisabledMessage } from '@/modules/players/profile-settings'
+import type { Player, UpdatePlayer } from '@/modules/players/types/player'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { Activity, Check, Clipboard, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { LineupSummary } from './lineup-summary'
 import { SportsTabs } from './sports-tabs'
 import { TeamHeader } from './team-header'
+import { boardPerf } from '../performance'
+import { useTeamRealtime } from '../hooks/use-team-realtime'
 
-
-export default function TeamBoard() {
+export default function TeamBoard({ signedIn }: { signedIn: boolean }) {
+  const [logoutError, setLogoutError] = useState(false)
+  const loggingOut = useRef(false)
   const [sport, setSport] = useState<SportKey>('football')
   const [profileId, setProfileId] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [mobilePool, setMobilePool] = useState(false)
   const [shareMessage, setShareMessage] = useState(false)
 
-  const board = useLineup(sport)
+  const [staleDrop, setStaleDrop] = useState(false)
+  const connection = useTeamRealtime()
+  const board = useLineup(sport, connection.live)
+  const { version, optimistic } = board
+  useEffect(() => {
+    if (version !== undefined) {
+      boardPerf(optimistic ? 'lineups.optimistic.render' : 'lineups.render', {
+        sport,
+        version,
+      })
+    }
+  }, [sport, version, optimistic])
+  const memberRejected =
+    board.remote.error?.status === 401 || board.players.error?.cause === 401
+  useEffect(() => {
+    if (signedIn && memberRejected) window.location.replace('/login')
+  }, [memberRejected, signedIn])
+  const lineupActionsDisabled = !board.canEdit
+  const updatePlayer = useUpdatePlayer()
+  const uploadAvatar = useUploadAvatar()
+  const saveInProgress = useRef(false)
+  const rosterLoading = board.players.isPending
+  const rosterUnavailable = !board.players.data && board.players.isError
+  const retryRoster = () => void board.players.refetch()
   const {
     config,
     lineup,
@@ -41,7 +74,7 @@ export default function TeamBoard() {
     eligible,
     bench,
   } = board
-  const selection = useLineupSelection(lineup, (slot, id) => {
+  const selection = useLineupSelection(lineup, mode, (slot, id) => {
     const assigned = board.assign(slot, id)
     if (assigned) setProfileId(null)
     return assigned
@@ -50,22 +83,34 @@ export default function TeamBoard() {
   const clicks = usePlayerClicks()
   const dnd = useLineupDnd({
     mode,
+    revision: `${sport}:${board.version}:${board.saving}`,
+    onStaleDrop: () => setStaleDrop(true),
     onAssign: selection.apply,
-    onBench: board.putOnBench,
-    onPlace: (id, point, halfWidth, halfHeight) => {
-      if (board.place(id, point, halfWidth, halfHeight)) {
+    onBench: (id) => {
+      board.putOnBench(id)
+      if (selection.player?.id === id) clearSelection()
+    },
+    onPlace: (id, point, bounds) => {
+      if (board.place(id, point, bounds)) {
         clearSelection()
         setProfileId(null)
       }
     },
   })
-  const { courtRef, activeId, ...dndProps } = dnd
+  const {
+    courtRef,
+    pitchCardRef,
+    cardBounds,
+    placeOnCourt,
+    activeId,
+    ...dndProps
+  } = dnd
   const activePlayer = roster.find((player) => player.id === activeId)
   const profile = roster.find((player) => player.id === profileId)
 
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || saveInProgress.current) return
       clearSelection()
       setProfileId(null)
       setEditing(false)
@@ -86,6 +131,57 @@ export default function TeamBoard() {
     }
   }, [clearSelection])
 
+  function startEditing() {
+    updatePlayer.reset()
+    uploadAvatar.reset()
+    setEditing(true)
+  }
+
+  function closeEditor() {
+    if (!saveInProgress.current) setEditing(false)
+  }
+
+  async function savePlayer(id: string, draft: UpdatePlayer) {
+    if (saveInProgress.current) return
+    saveInProgress.current = true
+    try {
+      await updatePlayer.mutateAsync({ id, draft })
+      clearSelection()
+      setEditing(false)
+    } catch {
+      // The mutation exposes the error to the editor and the draft stays mounted.
+    } finally {
+      saveInProgress.current = false
+    }
+  }
+
+  async function saveAvatar(id: string, file: File) {
+    if (saveInProgress.current) return false
+    saveInProgress.current = true
+    try {
+      await uploadAvatar.mutateAsync({ id, file })
+      return true
+    } catch {
+      return false
+    } finally {
+      saveInProgress.current = false
+    }
+  }
+
+  async function logout() {
+    if (loggingOut.current) return
+    loggingOut.current = true
+    setLogoutError(false)
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' })
+      if (!response.ok) throw new Error('No se pudo cerrar sesión')
+      window.location.replace('/login')
+    } catch {
+      setLogoutError(true)
+      loggingOut.current = false
+    }
+  }
+
   async function share() {
     try {
       await navigator.clipboard.writeText(window.location.href)
@@ -105,7 +201,12 @@ export default function TeamBoard() {
   return (
     <DndContext id="teamboard" {...dndProps}>
       <div className="min-h-screen min-w-0 bg-[radial-gradient(ellipse_at_52%_36%,#f3a6c113,transparent_50%),#101014]">
-        <TeamHeader onShare={share} />
+        <TeamHeader onShare={share} onLogout={signedIn ? logout : undefined} />
+        {logoutError && (
+          <div role="alert" className="toast">
+            No se pudo cerrar sesión. Vuelve a intentar.
+          </div>
+        )}
         <main className="mx-auto max-w-[1500px] min-w-0 px-[5%] pt-[25px] pb-9 max-[1120px]:px-[3%] max-[1120px]:pt-6 max-[1120px]:pb-8 max-[760px]:px-3.5 max-[760px]:pt-[19px] max-[760px]:pb-7 min-[1500px]:px-[50px]">
           <div className="page-intro">
             <div>
@@ -113,7 +214,14 @@ export default function TeamBoard() {
                 <span>ESPACIO DEL EQUIPO</span>
                 <span className="eyebrow-line" />
                 <span className="demo-label">
-                  <span /> DEMO EN VIVO
+                  {connection.live && <span />}{' '}
+                  {signedIn ? (
+                    connection.label
+                  ) : (
+                    <a href="/login" className="underline">
+                      Ingresa para sincronizar las alineaciones
+                    </a>
+                  )}
                 </span>
               </div>
               <h1>
@@ -125,7 +233,10 @@ export default function TeamBoard() {
               className="mobile-pool-toggle"
               onClick={() => setMobilePool(true)}
             >
-              <Users size={16} /> Plantel <span>{eligible.length}</span>
+              <Users size={16} /> Plantel{' '}
+              <span>
+                {rosterLoading || rosterUnavailable ? '—' : eligible.length}
+              </span>
             </button>
           </div>
           <SportsTabs
@@ -133,6 +244,8 @@ export default function TeamBoard() {
             lineups={lineups}
             onSportChange={(next) => {
               clicks.cancel()
+              setEditing(false)
+              setStaleDrop(false)
               setSport(next)
               setProfileId(null)
               clearSelection()
@@ -142,12 +255,15 @@ export default function TeamBoard() {
             <PlayerList
               config={config}
               eligible={eligible}
+              loading={rosterLoading}
+              unavailable={rosterUnavailable}
+              onRetry={retryRoster}
               usedIds={usedIds}
               selectedId={profileId ?? undefined}
               mobileOpen={mobilePool}
               onClose={() => setMobilePool(false)}
               onEdit={() => {
-                if (profile) setEditing(true)
+                if (profile) startEditing()
               }}
               onSelect={selectPlayer}
               onSelectMobile={(player) => {
@@ -161,7 +277,12 @@ export default function TeamBoard() {
                 config={config}
                 mode={mode}
                 formation={formation}
-                onModeChange={board.setMode}
+                lineupActionsDisabled={lineupActionsDisabled}
+                onModeChange={(next) => {
+                  if (next === mode || !board.setMode(next)) return
+                  clicks.cancel()
+                  clearSelection()
+                }}
                 onFormationChange={board.setFormation}
                 onRotate={board.rotate}
                 onClear={() => {
@@ -171,10 +292,47 @@ export default function TeamBoard() {
                     board.clear()
                 }}
               />
+              {(!board.remote.data ||
+                [401, 403].includes(board.remote.error?.status ?? 0)) &&
+                board.remote.isError && (
+                  <div className="mb-2">
+                    <ErrorState
+                      message={board.remote.error.message}
+                      onRetry={() => void board.remote.refetch()}
+                    />
+                  </div>
+                )}
+              {board.saveError && (
+                <div className="selection-prompt" role="status">
+                  {board.saveError.message}
+                </div>
+              )}
+              {staleDrop && (
+                <div className="selection-prompt" role="status">
+                  La alineación cambió durante el arrastre. Revisa la cancha y
+                  vuelve a intentarlo.
+                  <button
+                    onClick={() => setStaleDrop(false)}
+                    aria-label="Cerrar aviso"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
+              {rosterUnavailable && (
+                <div className="mb-2">
+                  <ErrorState
+                    message="No se pudo cargar el plantel."
+                    onRetry={retryRoster}
+                  />
+                </div>
+              )}
               {(selection.player || selection.slot) && (
                 <div className="selection-prompt" role="status">
                   {selection.player
-                    ? 'Jugador seleccionado. Elige otro jugador o una posición disponible'
+                    ? mode === 'free'
+                      ? 'Jugador seleccionado. Toca un espacio libre de la cancha.'
+                      : 'Jugador seleccionado. Elige otro jugador o una posición disponible'
                     : `Elige un jugador para ${positionNames[selection.slot ?? '']}.`}
                   <button
                     onClick={clearSelection}
@@ -184,6 +342,7 @@ export default function TeamBoard() {
                   </button>
                 </div>
               )}
+              {board.remote.isPending && <Skeleton className="mb-2 h-4 w-36" />}
               <TacticalBoard
                 config={config}
                 lineup={lineup}
@@ -193,6 +352,21 @@ export default function TeamBoard() {
                 roster={roster}
                 selectedId={selection.player?.id}
                 courtRef={courtRef}
+                pitchCardRef={pitchCardRef}
+                cardBounds={cardBounds}
+                onCourtSelect={(event) => {
+                  if (
+                    !selection.player ||
+                    !(event.target instanceof Element) ||
+                    event.target.closest('button')
+                  )
+                    return
+                  placeOnCourt(
+                    selection.player.id,
+                    event.clientX,
+                    event.clientY,
+                  )
+                }}
                 onPlayerSelect={(player, slot) =>
                   clicks.single(() => selection.selectFieldPlayer(player, slot))
                 }
@@ -201,14 +375,17 @@ export default function TeamBoard() {
               />
               <PlayerBench
                 benchPlayers={bench}
+                lineupActionsDisabled={lineupActionsDisabled}
+                loading={rosterLoading}
                 sport={sport}
                 onOpenRoster={() => setMobilePool(true)}
                 onSelect={selectPlayer}
                 onDetail={openProfile}
                 onAssign={(id) => {
-                  board.assignFirstOpen(id)
-                  clearSelection()
-                  closeProfile()
+                  if (board.assignFirstOpen(id)) {
+                    clearSelection()
+                    closeProfile()
+                  }
                 }}
               />
               <div className="board-footer">
@@ -223,9 +400,18 @@ export default function TeamBoard() {
                 <span>{bench.length} disponibles</span>
                 <span className="footer-right">
                   <span className="sync-check">
-                    <Check size={10} />
+                    {board.remote.data &&
+                      !board.saving &&
+                      !board.saveError &&
+                      !board.remote.error && <Check size={10} />}
                   </span>{' '}
-                  Guardado en este dispositivo
+                  {board.saving
+                    ? 'Guardando…'
+                    : board.saveError
+                      ? 'Cambio sin guardar'
+                      : board.remote.data && !board.remote.error
+                        ? 'Alineación guardada'
+                        : 'Alineación no disponible'}
                 </span>
               </div>
             </section>
@@ -234,14 +420,14 @@ export default function TeamBoard() {
               lineup={lineup}
               mode={mode}
               assignedCount={usedIds.size}
+              connection={connection}
             />
           </div>
         </main>
         <footer className="app-footer">
           <span>
-            TEAMBOARD <i>·</i> HECHO PARA JUGAR JUNTOS
+            {appName} <i>·</i> HECHO PARA JUGAR JUNTOS
           </span>
-          <span>Datos guardados localmente</span>
         </footer>
       </div>
       <DragOverlay>
@@ -249,35 +435,51 @@ export default function TeamBoard() {
       </DragOverlay>
       {profile &&
         (editing ? (
-          <div className="modal-backdrop" onClick={() => setEditing(false)}>
+          <div className="modal-backdrop" onClick={closeEditor}>
             <PlayerEditor
               key={profile.id}
               player={profile}
-              onCancel={() => setEditing(false)}
-              onSave={(updated) => {
-                board.savePlayer(updated)
-                clearSelection()
-                setEditing(false)
-              }}
+              disabledReason={
+                profile.canEditProfile
+                  ? undefined
+                  : playerEditingDisabledMessage
+              }
+              isSaving={updatePlayer.isPending}
+              isUploadingAvatar={uploadAvatar.isPending}
+              avatarUpload={
+                <PlayerAvatarUpload
+                  player={profile}
+                  busy={updatePlayer.isPending || uploadAvatar.isPending}
+                  isUploading={uploadAvatar.isPending}
+                  error={uploadAvatar.error?.message}
+                  onReset={uploadAvatar.reset}
+                  onUpload={(file) => saveAvatar(profile.id, file)}
+                />
+              }
+              error={updatePlayer.error?.message}
+              onCancel={closeEditor}
+              onSave={(draft) => void savePlayer(profile.id, draft)}
             />
           </div>
         ) : (
           <PlayerDetailDialog
             config={config}
             selectedPlayer={profile}
+            lineupActionsDisabled={lineupActionsDisabled}
             selectedPlayerPosition={playerSlot(lineup, profile.id)}
+            mode={mode}
             selectedPlayerEligible={canPlay(profile, sport)}
             assignedCount={usedIds.size}
             onClose={closeProfile}
-            onEdit={() => setEditing(true)}
+            onEdit={startEditing}
             onBench={() => {
-              board.putOnBench(profile.id)
-              closeProfile()
+              if (board.putOnBench(profile.id)) closeProfile()
             }}
             onAssign={() => {
-              board.assignFirstOpen(profile.id)
-              clearSelection()
-              closeProfile()
+              if (board.assignFirstOpen(profile.id)) {
+                clearSelection()
+                closeProfile()
+              }
             }}
           />
         ))}

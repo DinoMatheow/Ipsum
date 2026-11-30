@@ -1,27 +1,31 @@
 import { positionNames, sports } from '@/modules/lineups/config/sports'
-import type { SportConfig } from '@/modules/lineups/types/lineup'
+import type { LineupMode, SportConfig } from '@/modules/lineups/types/lineup'
 import { PlayerCard } from '@/modules/players/components/player-card'
 import type { Player } from '@/modules/players/types/player'
 import { Plus, X } from 'lucide-react'
 export function PlayerDetailDialog({
   selectedPlayer,
   selectedPlayerPosition,
+  mode,
   selectedPlayerEligible,
   config,
   assignedCount,
   onClose,
   onEdit,
   onBench,
+  lineupActionsDisabled,
   onAssign,
 }: {
   selectedPlayer: Player
   selectedPlayerPosition?: string
+  mode: LineupMode
   selectedPlayerEligible: boolean
   config: SportConfig
   assignedCount: number
   onClose: () => void
   onEdit: () => void
   onBench: () => void
+  lineupActionsDisabled: boolean
   onAssign: () => void
 }) {
   const sport = config.key
@@ -58,6 +62,11 @@ export function PlayerDetailDialog({
             </p>
           </div>
         </div>
+        {selectedPlayer.description.trim() && (
+          <p className="mb-3 text-[11px] break-words whitespace-pre-wrap text-[#d8d2da]">
+            {selectedPlayer.description}
+          </p>
+        )}
         <div className="flex flex-col gap-[9px] border-t border-[#3b353d] pt-3.5 [&_strong]:text-right [&_strong]:font-semibold [&_strong]:text-primary [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:border-b [&>div]:border-[#332e35] [&>div]:pb-[7px] [&>div]:text-[10px] [&>div]:text-[#d8d2da] [&>div:last-child]:border-b-0">
           <span className="section-kicker">
             POSICIONES PREFERIDAS · {config.name}
@@ -74,8 +83,10 @@ export function PlayerDetailDialog({
             <span>Asignación actual</span>
             <strong>
               {selectedPlayerPosition
-                ? positionNames[selectedPlayerPosition] ||
-                  selectedPlayerPosition
+                ? mode === 'free'
+                  ? 'En cancha · modo libre'
+                  : positionNames[selectedPlayerPosition] ||
+                    selectedPlayerPosition
                 : 'Disponible'}
             </strong>
           </div>
@@ -100,6 +111,7 @@ export function PlayerDetailDialog({
           {selectedPlayerPosition ? (
             <button
               className="flex h-[38px] flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-[5px] bg-primary text-[11px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={lineupActionsDisabled}
               onClick={onBench}
             >
               Enviar al banquillo
@@ -107,6 +119,7 @@ export function PlayerDetailDialog({
           ) : selectedPlayerEligible && assignedCount < config.max ? (
             <button
               className="flex h-[38px] flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-[5px] bg-primary text-[11px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={lineupActionsDisabled}
               onClick={onAssign}
             >
               Asignar a la cancha <Plus size={15} />

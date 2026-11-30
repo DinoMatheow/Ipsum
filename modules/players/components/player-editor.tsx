@@ -1,7 +1,8 @@
 import { positionNames, sports } from '@/modules/lineups/config/sports'
-import type { Player } from '@/modules/players/types/player'
-import { X } from 'lucide-react'
-import { useState } from 'react'
+import { descriptionMaxLength, nicknameMaxLength } from '../profile-settings'
+import type { Player, UpdatePlayer } from '../types/player'
+import { LoaderCircle, Lock, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 const editorLabel = 'flex flex-col gap-[5px] text-[10px] text-[#ded8e0]'
 const editorInput =
   'h-[35px] w-full rounded-[5px] border border-[#48414a] bg-[#141419] px-[9px] text-[11px] text-foreground focus-visible:outline-primary'
@@ -11,31 +12,63 @@ const editorLegend = 'px-1 text-[9px] text-[#d0c9d2]'
 
 export function PlayerEditor({
   player,
+  isSaving,
+  avatarUpload,
+  isUploadingAvatar,
+  error,
+  disabledReason,
   onCancel,
   onSave,
 }: {
   player: Player
+  isSaving: boolean
+  avatarUpload: ReactNode
+  isUploadingAvatar: boolean
+  error?: string
+  disabledReason?: string
   onCancel: () => void
-  onSave: (player: Player) => void
+  onSave: (draft: UpdatePlayer) => void
 }) {
-  const [draft, setDraft] = useState<Player>(player)
-  const patch = (updates: Partial<Player>) =>
+  const busy = isSaving || isUploadingAvatar
+  const playerSports = sports.filter(({ key }) => player.sports.includes(key))
+  const [draft, setDraft] = useState<UpdatePlayer>(() => ({
+    nickname: player.nickname,
+    description: player.description,
+    showNickname: player.showNickname,
+    preferred: Object.fromEntries(
+      playerSports.flatMap(({ key, positionNames }) => {
+        const position = player.preferred[key]
+        return position && Object.hasOwn(positionNames, position)
+          ? [[key, position]]
+          : []
+      }),
+    ),
+  }))
+  const patch = (updates: Partial<UpdatePlayer>) =>
     setDraft((current) => ({ ...current, ...updates }))
   return (
     <form
       className="player-dialog flex max-h-[90vh] flex-col gap-[11px] overflow-y-auto max-[760px]:max-h-[88vh]"
       role="dialog"
       aria-modal="true"
+      aria-busy={busy}
       aria-labelledby="editor-title"
       onClick={(event) => event.stopPropagation()}
       onSubmit={(event) => {
         event.preventDefault()
+        if (busy || disabledReason) return
+        if (
+          draft.nickname.length > nicknameMaxLength ||
+          draft.description.length > descriptionMaxLength
+        )
+          return
         onSave(draft)
       }}
     >
       <button
         type="button"
         className="absolute top-3 right-3 cursor-pointer text-[#ded8e0]"
+        disabled={busy}
         onClick={onCancel}
         aria-label="Cerrar"
       >
@@ -45,61 +78,48 @@ export function PlayerEditor({
       <h2 id="editor-title" className="text-[19px]">
         Editar jugador
       </h2>
-      <label className={editorLabel}>
-        Nombre real
-        <input
-          className={editorInput}
-          required
-          value={draft.name}
-          onChange={(event) => patch({ name: event.target.value })}
-        />
-      </label>
+      <div className="grid grid-cols-[1fr_80px] gap-2.5">
+        <label className={editorLabel}>
+          <span className="flex items-center gap-1">
+            <Lock size={11} aria-hidden="true" /> Nombre real
+          </span>
+          <input className={editorInput} value={player.name} readOnly />
+        </label>
+        <label className={editorLabel}>
+          <span className="flex items-center gap-1">
+            <Lock size={11} aria-hidden="true" /> Número
+          </span>
+          <input className={editorInput} value={player.number} readOnly />
+        </label>
+      </div>
+      {avatarUpload}
       <label className={editorLabel}>
         Apodo opcional
         <input
           className={editorInput}
+          maxLength={nicknameMaxLength}
+          disabled={busy}
           value={draft.nickname}
           onChange={(event) => patch({ nickname: event.target.value })}
         />
       </label>
-      <div className="grid grid-cols-2 gap-2.5">
-        <label className={editorLabel}>
-          Número
-          <input
-            className={editorInput}
-            type="number"
-            min="0"
-            max="99"
-            value={draft.number}
-            onChange={(event) => patch({ number: Number(event.target.value) })}
-          />
-        </label>
-        <label className={editorLabel}>
-          Género
-          <select
-            className={editorInput}
-            value={draft.gender}
-            onChange={(event) =>
-              patch({ gender: event.target.value as Player['gender'] })
-            }
-          >
-            <option value="female">Femenino</option>
-            <option value="male">Masculino</option>
-            <option value="other">Otro</option>
-          </select>
-        </label>
-      </div>
       <label className={editorLabel}>
-        Fotografía (URL)
-        <input
-          className={editorInput}
-          type="url"
-          placeholder="https://..."
-          value={draft.avatar}
-          onChange={(event) => patch({ avatar: event.target.value })}
+        <span className="flex justify-between gap-2">
+          Descripción
+          <span id="description-length" className="tabular-nums">
+            {draft.description.length}/{descriptionMaxLength}
+          </span>
+        </span>
+        <textarea
+          className={`${editorInput} h-auto min-h-16 resize-y py-2`}
+          maxLength={descriptionMaxLength}
+          aria-describedby="description-length"
+          disabled={busy}
+          value={draft.description}
+          onChange={(event) => patch({ description: event.target.value })}
         />
       </label>
-      <fieldset className={editorGroup}>
+      <fieldset className={editorGroup} disabled={busy}>
         <legend className={editorLegend}>Mostrar en la tarjeta</legend>
         <label className="flex items-center gap-[5px] text-[10px] text-[#eee8ef]">
           <input
@@ -120,36 +140,22 @@ export function PlayerEditor({
           Nombre real
         </label>
       </fieldset>
-      <fieldset className={editorGroup}>
+      <fieldset className={editorGroup} disabled={busy}>
         <legend className={editorLegend}>
           Deportes y posiciones preferidas
         </legend>
-        {sports.map((item) => (
-          <div
-            className="flex w-full items-center justify-between gap-3 [&_select]:max-w-[190px] max-[760px]:[&_select]:max-w-[155px] [&_select:disabled]:opacity-45"
+        {playerSports.length === 0 && (
+          <p className={editorLabel}>Sin deportes asignados</p>
+        )}
+        {playerSports.map((item) => (
+          <label
+            className="flex w-full items-center justify-between gap-3 text-[10px] text-[#eee8ef] [&_select]:max-w-[190px] max-[760px]:[&_select]:max-w-[155px]"
             key={item.key}
           >
-            <label className="flex items-center gap-[5px] text-[10px] text-[#eee8ef]">
-              <input
-                type="checkbox"
-                checked={draft.sports.includes(item.key)}
-                onChange={(event) =>
-                  patch({
-                    sports: event.target.checked
-                      ? [...draft.sports, item.key]
-                      : draft.sports.filter((key) => key !== item.key),
-                    preferred: event.target.checked
-                      ? draft.preferred
-                      : { ...draft.preferred, [item.key]: undefined },
-                  })
-                }
-              />
-              {item.name}
-            </label>
+            {item.name}
             <select
               className={editorInput}
               aria-label={`Posición preferida en ${item.name}`}
-              disabled={!draft.sports.includes(item.key)}
               value={draft.preferred[item.key] || ''}
               onChange={(event) =>
                 patch({
@@ -161,28 +167,48 @@ export function PlayerEditor({
               }
             >
               <option value="">Sin preferencia</option>
-              {item.positions.map((position) => (
+              {Object.keys(item.positionNames).map((position) => (
                 <option key={position} value={position}>
                   {positionNames[position]}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         ))}
       </fieldset>
+      {disabledReason && (
+        <p id="player-save-status" className={editorLabel}>
+          {disabledReason}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-[11px] text-primary">
+          {error}
+        </p>
+      )}
       <div className="mt-[3px] flex flex-wrap gap-2 empty:hidden max-[760px]:[&>*]:min-w-[130px]">
         <button
           type="button"
           className="flex h-[38px] flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-[5px] border border-[#49404a] text-[11px] font-bold text-foreground"
+          disabled={busy}
           onClick={onCancel}
         >
           Cancelar
         </button>
         <button
           type="submit"
+          disabled={busy || Boolean(disabledReason)}
+          aria-describedby={disabledReason ? 'player-save-status' : undefined}
           className="flex h-[38px] flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-[5px] bg-primary text-[11px] font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Guardar perfil
+          {isSaving && (
+            <LoaderCircle
+              size={14}
+              className="motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          )}
+          {isSaving ? 'Guardando perfil…' : 'Guardar perfil'}
         </button>
       </div>
     </form>

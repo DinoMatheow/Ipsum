@@ -22,9 +22,9 @@ export const basketball: SportConfig = {
   },
 }
 export const initialBasketball: Lineup = {
-  PG: 'player-1',
-  SG: 'player-4',
-  SF: 'player-7',
-  PF: 'player-9',
-  C: 'player-2',
+  PG: null,
+  SG: null,
+  SF: null,
+  PF: null,
+  C: null,
 }

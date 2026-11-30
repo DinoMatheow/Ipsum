@@ -24,11 +24,11 @@ export const volleyball: SportConfig = {
   },
 }
 export const initialVolleyball: Lineup = {
-  Z4: 'player-3',
-  Z3: 'player-7',
-  Z2: 'player-2',
-  Z5: 'player-11',
-  Z6: 'player-4',
-  Z1: 'player-1',
+  Z4: null,
+  Z3: null,
+  Z2: null,
+  Z5: null,
+  Z6: null,
+  Z1: null,
 }
 export const rotationOrder = ['Z4', 'Z3', 'Z2', 'Z1', 'Z6', 'Z5']
