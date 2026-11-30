@@ -1,53 +1,49 @@
 import { getMember } from '@/modules/auth/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
-import { lineupColumns, parseSaved } from '@/modules/lineups/server/lineups'
+import { parseIdentity } from '@/modules/lineups/identity'
+import { readLineup } from '@/modules/lineups/server/lineups'
 import type { LineupSnapshot } from '@/modules/lineups/types/lineup'
 import { isLocalTeamAdmin } from '@/modules/teamboard/server/local-admin'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
-  const localAdmin = isLocalTeamAdmin(request)
   const member = await getMember(await createClient())
-  if (!localAdmin && !member) {
+  if (!member && !isLocalTeamAdmin(request)) {
     return NextResponse.json(
       { message: 'Ingresa al equipo para consultar las alineaciones.' },
       { status: 401 },
     )
   }
-  const admin = createAdminClient()
-  if (!admin) {
+  const params = new URL(request.url).searchParams
+  const identity = parseIdentity(
+    params.get('sport'),
+    params.get('mode'),
+    params.get('formation'),
+  )
+  if (!identity)
     return NextResponse.json(
-      { message: 'La lectura de alineaciones no está disponible.' },
-      { status: 503 },
+      { message: 'Alineación inválida.' },
+      { status: 400 },
     )
-  }
 
   try {
-    // Membership is verified above. The browser's database role does not need
-    // direct access to lineups to reload a snapshot after a private broadcast.
-    const { data, error } = await admin
-      .from('lineups')
-      .select(lineupColumns)
-    if (error) throw error
-    const rows = data.map(parseSaved)
-    const football = rows.find((row) => row.sport === 'football')
-    const basketball = rows.find((row) => row.sport === 'basketball')
-    const volleyball = rows.find((row) => row.sport === 'volleyball')
-    if (!football || !basketball || !volleyball || rows.length !== 3) {
-      throw new Error('Se requieren las tres alineaciones')
-    }
+    const admin = createAdminClient()
+    if (!admin) throw new Error('Credencial de servidor ausente')
+    const lineup = await readLineup(admin, identity)
+    if (!lineup)
+      return NextResponse.json(
+        { message: 'La alineación todavía no está disponible.' },
+        { status: 404 },
+      )
 
     return NextResponse.json(
-      {
-        lineups: { football, basketball, volleyball },
-        canWrite: Boolean(member),
-      } satisfies LineupSnapshot,
+      { lineup, canWrite: Boolean(member) } satisfies LineupSnapshot,
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
   } catch {
     return NextResponse.json(
-      { message: 'No se pudieron cargar las alineaciones.' },
+      { message: 'No se pudo cargar la alineación.' },
       { status: 503 },
     )
   }

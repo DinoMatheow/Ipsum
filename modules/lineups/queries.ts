@@ -1,7 +1,15 @@
-import type { LineupSnapshot, SavedLineup } from './types/lineup'
+import { lineupIdentityParts } from './identity'
+import type {
+  LineupIdentity,
+  LineupSnapshot,
+  SavedLineup,
+} from './types/lineup'
 
 export const lineupsQueryKey = ['lineups'] as const
-export const updateLineupKey = ['lineups', 'update'] as const
+export const lineupQueryKey = (identity: LineupIdentity) =>
+  [...lineupsQueryKey, ...lineupIdentityParts(identity)] as const
+export const updateLineupKey = (identity: LineupIdentity) =>
+  ['update-lineup', ...lineupIdentityParts(identity)] as const
 
 export class LineupRequestError extends Error {
   constructor(
@@ -13,22 +21,13 @@ export class LineupRequestError extends Error {
   }
 }
 
-export function keepLatest(current: SavedLineup, incoming: SavedLineup) {
-  return current.version >= incoming.version ? current : incoming
-}
-
 export function reconcileSnapshot(
   previous: LineupSnapshot | undefined,
   incoming: LineupSnapshot,
 ): LineupSnapshot {
-  if (!previous) return incoming
-  const { football, basketball, volleyball } = previous.lineups
-  return {
-    ...incoming,
-    lineups: {
-      football: keepLatest(football, incoming.lineups.football),
-      basketball: keepLatest(basketball, incoming.lineups.basketball),
-      volleyball: keepLatest(volleyball, incoming.lineups.volleyball),
-    },
-  }
+  if (!previous || previous.lineup.version < incoming.lineup.version)
+    return incoming
+  return previous.canWrite === incoming.canWrite
+    ? previous
+    : { ...incoming, lineup: previous.lineup }
 }

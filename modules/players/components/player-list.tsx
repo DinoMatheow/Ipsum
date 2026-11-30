@@ -1,9 +1,9 @@
 import { ErrorState } from '@/components/shared/error-state'
 import type { SportConfig } from '@/modules/lineups/types/lineup'
 import { Settings2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Player } from '../types/player'
-import { PlayerFilters, type PlayerFilter } from './player-filters'
+import { playerFilters, PlayerFilters, type PlayerFilter } from './player-filters'
 import { PlayerListSkeleton } from './player-list-skeleton'
 import { PlayerListItem } from './player-list-item'
 
@@ -39,18 +39,36 @@ export function PlayerList({
   onDetail,
 }: PlayerListProps) {
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<PlayerFilter>('Disponibles')
+  const [filter, setFilter] = useState<PlayerFilter | null>(null)
+  useEffect(() => {
+    let saved: string | null = null
+    try {
+      saved = localStorage.getItem('ipsum:players-filter')
+    } catch {
+      // Storage is optional.
+    }
+    setFilter(playerFilters.find((item) => item === saved) ?? 'Disponibles')
+  }, [])
+  useEffect(() => {
+    if (!filter) return
+    try {
+      localStorage.setItem('ipsum:players-filter', filter)
+    } catch {
+      // Storage is optional.
+    }
+  }, [filter])
+  const activeFilter = filter ?? 'Disponibles'
   const players = eligible.filter((player) => {
     const matches = `${player.name} ${player.nickname} ${player.number}`
       .toLowerCase()
       .includes(query.toLowerCase())
     return (
       matches &&
-      (filter === 'Todos' ||
-        usedIds.has(player.id) === (filter === 'Titulares'))
+      (activeFilter === 'Todos' ||
+        usedIds.has(player.id) === (activeFilter === 'Titulares'))
     )
   })
-  const filters = { query, onQuery: setQuery, filter, onFilter: setFilter }
+  const filters = { query, onQuery: setQuery, filter: activeFilter, onFilter: setFilter }
   function renderPlayers(mobile: boolean) {
     if (loading) return <PlayerListSkeleton mobile={mobile} />
     if (unavailable) {

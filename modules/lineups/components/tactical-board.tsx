@@ -3,7 +3,6 @@ import { DraggablePlayerCard } from '@/modules/players/components/draggable-play
 import { pitchCardSize } from '@/modules/players/components/player-card'
 import type { Player } from '@/modules/players/types/player'
 import type { MouseEvent, RefObject } from 'react'
-import { footballSlots } from '../config/football'
 import { freePlayerLocations } from '../operations'
 import type {
   CardBounds,
@@ -28,7 +27,7 @@ type TacticalBoardProps = {
   config: SportConfig
   lineup: Lineup
   mode: LineupMode
-  formation: string
+  formation: string | null
   points: Record<string, Point>
   roster: Player[]
   selectedId?: string
@@ -64,9 +63,8 @@ export function TacticalBoard({
       : {}
   const Field = fields[config.key]
   const slots =
-    config.key === 'football' && !free
-      ? footballSlots(formation)
-      : config.positions.map((id) => ({ id, point: config.points[id] }))
+    (formation !== null ? config.formations?.slots[formation] : undefined) ??
+    config.positions.map((id) => ({ id, point: config.points[id] }))
 
   return (
     <div className="rounded-lg border border-[#343039] bg-card p-1.5 shadow-[0_12px_35px_#0004] max-[760px]:p-1">

@@ -1,6 +1,5 @@
 import { usePlayers } from '@/modules/players/hooks/use-player'
-import { defaultFormation, formations } from '../config/football'
-import { initialLineups, sportConfigs } from '../config/sports'
+import { sportConfigs } from '../config/sports'
 import {
   assignPlayer,
   benchPlayer,
@@ -11,25 +10,27 @@ import {
 } from '../operations'
 import type {
   CardBounds,
-  Lineup,
   LineupDraft,
-  LineupMode,
+  LineupIdentity,
   Point,
-  SportKey,
 } from '../types/lineup'
 import { serializeDraft } from '../draft'
-import { useLineups } from './use-lineups'
+import { useLineupQuery } from './use-lineups'
 import { useUpdateLineup } from './use-update-lineup'
 
-export function useLineup(sport: SportKey, live: boolean) {
+export function useLineup(
+  identity: LineupIdentity,
+  live: boolean,
+  ready: boolean,
+) {
+  const { sport, mode, formation } = identity
   const players = usePlayers()
-  const remote = useLineups(live)
-  const update = useUpdateLineup(sport)
+  const remote = useLineupQuery(identity, live, ready)
+  const update = useUpdateLineup(identity)
   const roster = players.data ?? []
   const config = sportConfigs[sport]
   const accessDenied = [401, 403].includes(remote.error?.status ?? 0)
-  const rows = accessDenied ? undefined : remote.data?.lineups
-  const saved = rows?.[sport]
+  const saved = accessDenied ? undefined : remote.data?.lineup
   const optimistic =
     update.pending?.base.version === saved?.version
       ? update.pending?.draft
@@ -39,50 +40,22 @@ export function useLineup(sport: SportKey, live: boolean) {
     saved && remote.data?.canWrite && players.data && !update.pending,
   )
 
-  function visibleLineup(key: SportKey, stored: Lineup): Lineup {
-    const eligibleIds = new Set(
-      roster.filter((player) => canPlay(player, key)).map(({ id }) => id),
-    )
-    return Object.fromEntries(
-      sportConfigs[key].positions.map((slot) => {
-        const id = stored[slot]
-        return [slot, id && eligibleIds.has(id) ? id : null]
-      }),
-    )
+  const eligible = roster.filter((player) => canPlay(player, sport))
+  const eligibleIds = new Set(eligible.map(({ id }) => id))
+  const lineup = emptyLineup(config.positions)
+  for (const slot of config.positions) {
+    const id = draft?.lineup[slot]
+    if (id && eligibleIds.has(id)) lineup[slot] = id
   }
-
-  const lineups = {
-    football: visibleLineup(
-      'football',
-      (sport === 'football' ? draft?.lineup : rows?.football.lineup) ??
-        initialLineups.football,
-    ),
-    basketball: visibleLineup(
-      'basketball',
-      (sport === 'basketball' ? draft?.lineup : rows?.basketball.lineup) ??
-        initialLineups.basketball,
-    ),
-    volleyball: visibleLineup(
-      'volleyball',
-      (sport === 'volleyball' ? draft?.lineup : rows?.volleyball.lineup) ??
-        initialLineups.volleyball,
-    ),
-  }
-  const lineup = lineups[sport]
-  const mode = draft?.mode ?? 'tactical'
-  const formation =
-    (sport === 'football' ? draft?.formation : rows?.football.formation) ??
-    defaultFormation
   const points = draft?.points ?? {}
   const usedIds = new Set(
     Object.values(lineup).filter((id): id is string => Boolean(id)),
   )
-  const eligible = roster.filter((player) => canPlay(player, sport))
   const bench = eligible.filter((player) => !usedIds.has(player.id))
 
   function save(patch: Partial<LineupDraft>) {
     if (!canEdit || !saved) return false
-    const next = { mode, formation: saved.formation, lineup, points, ...patch }
+    const next = { lineup, points, ...patch }
     const activeIds = new Set(Object.values(next.lineup))
     next.points = Object.fromEntries(
       Object.entries(next.points).filter(([id]) => activeIds.has(id)),
@@ -105,7 +78,6 @@ export function useLineup(sport: SportKey, live: boolean) {
     version: saved?.version,
     config,
     lineup,
-    lineups,
     mode,
     formation,
     roster,
@@ -152,10 +124,5 @@ export function useLineup(sport: SportKey, live: boolean) {
     clear: () => save({ lineup: emptyLineup(config.positions) }),
     rotate: () =>
       sport === 'volleyball' && save({ lineup: rotateVolleyball(lineup) }),
-    setMode: (next: LineupMode) => save({ mode: next }),
-    setFormation: (next: string) =>
-      sport === 'football' &&
-      Object.hasOwn(formations, next) &&
-      save({ formation: next }),
   }
 }

@@ -1,6 +1,5 @@
 import type { LineupMode, SportConfig } from '@/modules/lineups/types/lineup'
 import { ChevronDown, RotateCw, X } from 'lucide-react'
-import { formations } from '../config/football'
 const modeButton =
   'h-6 cursor-pointer rounded-[3px] px-2 text-[9px] text-[#c4bec6] focus-visible:outline-primary aria-pressed:bg-primary aria-pressed:font-bold aria-pressed:text-primary-foreground max-[760px]:h-[22px] max-[760px]:px-1.5 max-[760px]:text-[8px]'
 
@@ -16,7 +15,7 @@ export function BoardToolbar({
 }: {
   config: SportConfig
   mode: LineupMode
-  formation: string
+  formation: string | null
   lineupActionsDisabled: boolean
   onModeChange: (mode: LineupMode) => void
   onFormationChange: (formation: string) => void
@@ -37,11 +36,9 @@ export function BoardToolbar({
           <span className="text-[11px] font-[450] tracking-normal text-[#c6c0c8] max-[760px]:text-[9px] max-[380px]:text-[8px]">
             {mode === 'free'
               ? 'Modo libre'
-              : sport === 'football'
+              : formation !== null
                 ? `Formación ${formation}`
-                : sport === 'basketball'
-                  ? 'Media cancha'
-                  : 'Rotación inicial'}
+                : config.tacticalLabel ?? 'Modo táctico'}
           </span>
         </h2>
       </div>
@@ -52,7 +49,6 @@ export function BoardToolbar({
           aria-label="Modo de alineación"
         >
           <button
-            disabled={lineupActionsDisabled}
             aria-pressed={mode === 'tactical'}
             className={modeButton}
             onClick={() => onModeChange('tactical')}
@@ -60,7 +56,6 @@ export function BoardToolbar({
             Táctico
           </button>
           <button
-            disabled={lineupActionsDisabled}
             aria-pressed={mode === 'free'}
             className={modeButton}
             onClick={() => onModeChange('free')}
@@ -68,18 +63,17 @@ export function BoardToolbar({
             Libre
           </button>
         </div>
-        {sport === 'football' && mode === 'tactical' && (
+        {config.formations && formation !== null && mode === 'tactical' && (
           <label className="relative flex h-[30px] items-center gap-2 rounded border border-[#433941] bg-[#201a20] px-2 text-[10px] text-[#f7d8e3] focus-within:border-primary max-[760px]:h-7 max-[760px]:px-1.5 max-[760px]:text-[9px]">
             <span>{formation}</span>
             <ChevronDown size={13} />
             <select
-              disabled={lineupActionsDisabled}
               aria-label="Formación"
               className="absolute inset-0 w-full cursor-pointer opacity-0 [&_option]:bg-card [&_option]:text-white"
               value={formation}
               onChange={(event) => onFormationChange(event.target.value)}
             >
-              {Object.keys(formations).map((item) => (
+              {Object.keys(config.formations.slots).map((item) => (
                 <option key={item}>{item}</option>
               ))}
             </select>

@@ -1,12 +1,12 @@
 import { sports } from '@/modules/lineups/config/sports'
-import type { Lineups, SportKey } from '@/modules/lineups/types/lineup'
+import type { SportKey } from '@/modules/lineups/types/lineup'
 export function SportsTabs({
   sport,
-  lineups,
+  starterCount,
   onSportChange,
 }: {
   sport: SportKey
-  lineups: Lineups
+  starterCount: (sport: SportKey) => number | undefined
   onSportChange: (sport: SportKey) => void
 }) {
   return (
@@ -15,7 +15,7 @@ export function SportsTabs({
       aria-label="Seleccionar deporte"
     >
       {sports.map((item) => {
-        const count = Object.values(lineups[item.key]).filter(Boolean).length
+        const count = starterCount(item.key)
         return (
           <button
             key={item.key}
@@ -28,14 +28,14 @@ export function SportsTabs({
               {item.name}
             </span>
             <span className="ml-auto font-mono text-[11px] text-[#d0cbd2] group-aria-[current=page]:text-primary max-[760px]:text-[10px]">
-              {count}
+              {count ?? '—'}
               <i className="mx-0.5 text-[#8f8991] not-italic">/</i>
               {item.max}
             </span>
             <span className="absolute inset-x-3 -bottom-px h-0.5 group-aria-[current=page]:bg-[#3a343a]">
               <i
                 className="block h-full bg-primary transition-[width] duration-300"
-                style={{ width: `${(count / item.max) * 100}%` }}
+                style={{ width: `${((count ?? 0) / item.max) * 100}%` }}
               />
             </span>
           </button>

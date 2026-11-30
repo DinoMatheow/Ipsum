@@ -1,10 +1,11 @@
-import type { Lineup, SportConfig } from '../types/lineup'
+import type { SportConfig } from '../types/lineup'
 export const volleyball: SportConfig = {
   key: 'volleyball',
   name: 'Vóley',
   short: 'VÓLEY',
   icon: '🏐',
   max: 6,
+  tacticalLabel: 'Rotación inicial',
   positions: ['Z4', 'Z3', 'Z2', 'Z5', 'Z6', 'Z1'],
   positionNames: {
     Z1: 'Zona 1 · saque',
@@ -22,13 +23,5 @@ export const volleyball: SportConfig = {
     Z6: { x: 50, y: 70 },
     Z1: { x: 69, y: 70 },
   },
-}
-export const initialVolleyball: Lineup = {
-  Z4: null,
-  Z3: null,
-  Z2: null,
-  Z5: null,
-  Z6: null,
-  Z1: null,
 }
 export const rotationOrder = ['Z4', 'Z3', 'Z2', 'Z1', 'Z6', 'Z5']

@@ -9,7 +9,6 @@ export type PlayerPlacement = {
   role?: string
 } & Point
 export type Lineup = Record<string, string | null>
-export type Lineups = Record<SportKey, Lineup>
 export type SportConfig = {
   key: SportKey
   name: string
@@ -19,22 +18,28 @@ export type SportConfig = {
   positions: string[]
   positionNames: Record<string, string>
   points: Record<string, Point>
+  tacticalLabel?: string
+  formations?: { default: string; slots: Record<string, TacticalSlot[]> }
+}
+
+export type LineupIdentity = {
+  sport: SportKey
+  mode: LineupMode
+  formation: string | null
 }
 
 export type LineupDraft = {
-  mode: LineupMode
-  formation: string | null
   lineup: Lineup
   points: Record<string, Point>
 }
 
-export type SavedLineup = LineupDraft & {
-  sport: SportKey
-  version: number
-  updatedAt: string
-}
+export type SavedLineup = LineupDraft &
+  LineupIdentity & {
+    version: number
+    updatedAt: string
+  }
 
 export type LineupSnapshot = {
-  lineups: Record<SportKey, SavedLineup>
+  lineup: SavedLineup
   canWrite: boolean
 }

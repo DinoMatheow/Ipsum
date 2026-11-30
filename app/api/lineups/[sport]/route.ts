@@ -2,12 +2,11 @@ import { createClient } from '@/lib/supabase/server'
 import { getMember, isSameOriginWrite } from '@/modules/auth/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { serializeDraft } from '@/modules/lineups/draft'
+import { isVersion, parseIdentity } from '@/modules/lineups/identity'
 import {
-  isSport,
-  isVersion,
-  lineupColumns,
   parseDraft,
   parseSaved,
+  readLineup,
 } from '@/modules/lineups/server/lineups'
 import { boardPerf, boardTimer } from '@/modules/teamboard/performance'
 import { NextResponse } from 'next/server'
@@ -26,10 +25,16 @@ export async function PATCH(
     return fail('Ingresa al equipo para editar alineaciones.', 401)
   }
   const { sport } = await params
-  if (!isSport(sport)) return fail('Deporte inválido.', 400)
+  const query = new URL(request.url).searchParams
+  const identity = parseIdentity(
+    sport,
+    query.get('mode'),
+    query.get('formation'),
+  )
+  if (!identity) return fail('Alineación inválida.', 400)
 
   const input = await request.json().catch(() => null)
-  const draft = parseDraft(sport, input)
+  const draft = parseDraft(identity.sport, input?.placements)
   if (!draft || !isVersion(input.version))
     return fail('Alineación o versión inválida.', 400)
 
@@ -44,30 +49,22 @@ export async function PATCH(
       .rpc('teamboard_save_lineup', {
         p_sport: sport,
         p_version: input.version,
-        p_draft: serializeDraft(draft),
+        p_mode: identity.mode,
+        p_formation: identity.formation,
+        p_placements: serializeDraft(draft),
       })
       .maybeSingle()
-    rpc({ sport, status })
+    rpc({ ...identity, status })
     if (error?.code === 'PT422')
       return fail(
         'Hay jugadores inexistentes o que no participan en este deporte.',
         422,
       )
-    if (error?.code === 'PGRST202') {
-      // Diagnóstico temporal de resolución del RPC en desarrollo local.
-      const { code, message, details, hint } = error
-      console.error('RPC de alineaciones no disponible', {
-        projectHost: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname,
-        code,
-        message,
-        details,
-        hint,
-      })
+    if (error?.code === 'PGRST202')
       return fail(
-        'PostgREST no encuentra teamboard_save_lineup en el proyecto configurado. Comprueba la firma y recarga la caché del esquema.',
+        'El guardado requiere la migración de alineaciones independientes.',
         503,
       )
-    }
     if (error?.code === '42501') {
       console.error('Supabase rechazó el guardado de alineaciones', error.code)
       return fail(
@@ -81,20 +78,14 @@ export async function PATCH(
     }
     if (data) {
       const saved = parseSaved(data)
-      boardPerf('lineups.confirmed', { sport, version: saved.version })
+      boardPerf('lineups.confirmed', { ...identity, version: saved.version })
       return NextResponse.json(saved, { headers })
     }
 
-    const { data: current, error: readError } = await supabase
-      .from('lineups')
-      .select(lineupColumns)
-      .eq('sport', sport)
-      .maybeSingle()
-    if (readError || !current)
-      throw readError ?? new Error('Alineación ausente')
-    const latest = parseSaved(current)
+    const latest = await readLineup(supabase, identity)
+    if (!latest) return fail('La alineación todavía no está disponible.', 404)
     boardPerf('lineups.conflict', {
-      sport,
+      ...identity,
       baseVersion: input.version,
       currentVersion: latest.version,
     })

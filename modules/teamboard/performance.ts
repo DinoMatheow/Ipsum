@@ -1,6 +1,6 @@
 export function boardPerf(
   event: string,
-  fields: Record<string, string | number | boolean> = {},
+  fields: Record<string, string | number | boolean | null> = {},
 ) {
   if (process.env.NODE_ENV === 'development') {
     console.debug(
@@ -18,7 +18,7 @@ export function boardPerf(
 export function boardTimer(event: string) {
   if (process.env.NODE_ENV !== 'development') return () => {}
   const start = performance.now()
-  return (fields?: Record<string, string | number | boolean>) =>
+  return (fields?: Record<string, string | number | boolean | null>) =>
     boardPerf(event, {
       ...fields,
       durationMs: Math.round(performance.now() - start),

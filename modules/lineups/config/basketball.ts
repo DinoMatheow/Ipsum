@@ -1,10 +1,11 @@
-import type { Lineup, SportConfig } from '../types/lineup'
+import type { SportConfig } from '../types/lineup'
 export const basketball: SportConfig = {
   key: 'basketball',
   name: 'Básquet',
   short: 'BÁSQUET',
   icon: '🏀',
   max: 5,
+  tacticalLabel: 'Media cancha',
   positions: ['PG', 'SG', 'SF', 'PF', 'C'],
   positionNames: {
     PG: 'Base',
@@ -20,11 +21,4 @@ export const basketball: SportConfig = {
     PF: { x: 69, y: 68 },
     C: { x: 48, y: 76 },
   },
-}
-export const initialBasketball: Lineup = {
-  PG: null,
-  SG: null,
-  SF: null,
-  PF: null,
-  C: null,
 }

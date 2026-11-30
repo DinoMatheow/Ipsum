@@ -1,18 +1,24 @@
+import { lineupUrl } from '../identity'
 import { boardTimer } from '@/modules/teamboard/performance'
 import { useQuery } from '@tanstack/react-query'
 import {
   LineupRequestError,
-  lineupsQueryKey,
+  lineupQueryKey,
   reconcileSnapshot,
 } from '../queries'
-import type { LineupSnapshot } from '../types/lineup'
+import type { LineupIdentity, LineupSnapshot } from '../types/lineup'
 
-export function useLineups(live: boolean) {
+export function useLineupQuery(
+  identity: LineupIdentity,
+  live: boolean,
+  enabled: boolean,
+) {
   return useQuery<LineupSnapshot, LineupRequestError>({
-    queryKey: lineupsQueryKey,
+    queryKey: lineupQueryKey(identity),
+    enabled,
     queryFn: async ({ signal }) => {
       const get = boardTimer('lineups.get.browser')
-      const response = await fetch('/api/lineups', {
+      const response = await fetch(lineupUrl(identity), {
         signal,
         cache: 'no-store',
       })
@@ -24,7 +30,11 @@ export function useLineups(live: boolean) {
         )
       }
       const snapshot = await response.json()
-      get({ status: response.status })
+      get({
+        ...identity,
+        version: snapshot.lineup.version,
+        status: response.status,
+      })
       return snapshot
     },
     structuralSharing: (previous, incoming) =>
@@ -33,11 +43,12 @@ export function useLineups(live: boolean) {
         incoming as LineupSnapshot,
       ),
     refetchOnWindowFocus: (query) =>
-      [401, 403].includes(query.state.error?.status ?? 0)
+      [401, 403, 404].includes(query.state.error?.status ?? 0)
         ? false
         : live
           ? true
           : 'always',
-    retry: (count, error) => ![401, 403].includes(error.status) && count < 1,
+    retry: (count, error) =>
+      ![401, 403, 404].includes(error.status) && count < 1,
   })
 }

@@ -1,10 +1,45 @@
-import type { Lineup, SportConfig, TacticalSlot } from '../types/lineup'
+import type { SportConfig, TacticalSlot } from '../types/lineup'
+const formations: Record<string, string[][]> = {
+  '2-3-1': [['POR'], ['LI', 'DEF'], ['MI', 'MC', 'MD'], ['DC']],
+  '3-2-1': [['POR'], ['LI', 'DEF', 'MI'], ['MC', 'MD'], ['DC']],
+  '2-2-2': [['POR'], ['LI', 'DEF'], ['MI', 'MC'], ['MD', 'DC']],
+  '3-1-2': [['POR'], ['LI', 'DEF', 'MI'], ['MC'], ['MD', 'DC']],
+}
+
+const defaultFormation = '2-3-1'
+
+function footballSlots(rows: string[][]): TacticalSlot[] {
+  return rows.flatMap((row, rowIndex) =>
+    row.map((id, index) => ({
+      id,
+      point: {
+        x: [8, 28, 54, 80][rowIndex] ?? 50,
+        y:
+          row.length === 1
+            ? 50
+            : row.length === 2
+              ? 34 + index * 32
+              : 20 + index * 30,
+      },
+    })),
+  )
+}
+
 export const football: SportConfig = {
   key: 'football',
   name: 'Fútbol 7',
   short: 'FÚTBOL',
   icon: '⚽',
   max: 7,
+  formations: {
+    default: defaultFormation,
+    slots: Object.fromEntries(
+      Object.entries(formations).map(([name, rows]) => [
+        name,
+        footballSlots(rows),
+      ]),
+    ),
+  },
   positions: ['POR', 'LI', 'DEF', 'MI', 'MC', 'MD', 'DC'],
   positionNames: {
     POR: 'Portero',
@@ -26,39 +61,4 @@ export const football: SportConfig = {
     DC: { x: 80, y: 50 },
     LD: { x: 31, y: 50 },
   },
-}
-export const initialFootball: Lineup = {
-  POR: null,
-  LI: null,
-  DEF: null,
-  MI: null,
-  MC: null,
-  MD: null,
-  DC: null,
-}
-export const formations: Record<string, string[][]> = {
-  '2-3-1': [['POR'], ['LI', 'DEF'], ['MI', 'MC', 'MD'], ['DC']],
-  '3-2-1': [['POR'], ['LI', 'DEF', 'MI'], ['MC', 'MD'], ['DC']],
-  '2-2-2': [['POR'], ['LI', 'DEF'], ['MI', 'MC'], ['MD', 'DC']],
-  '3-1-2': [['POR'], ['LI', 'DEF', 'MI'], ['MC'], ['MD', 'DC']],
-}
-
-export const defaultFormation = '2-3-1'
-
-export function footballSlots(formation: string): TacticalSlot[] {
-  return (formations[formation] ?? formations[defaultFormation]).flatMap(
-    (row, rowIndex) =>
-      row.map((id, index) => ({
-        id,
-        point: {
-          x: [8, 28, 54, 80][rowIndex] ?? 50,
-          y:
-            row.length === 1
-              ? 50
-              : row.length === 2
-                ? 34 + index * 32
-                : 20 + index * 30,
-        },
-      })),
-  )
 }

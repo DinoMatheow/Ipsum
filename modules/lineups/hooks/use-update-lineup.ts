@@ -5,24 +5,25 @@ import {
 } from '@tanstack/react-query'
 import { boardPerf, boardTimer } from '@/modules/teamboard/performance'
 import { serializeDraft } from '../draft'
+import { lineupUrl } from '../identity'
 import {
-  keepLatest,
+  reconcileSnapshot,
   LineupRequestError,
-  lineupsQueryKey,
+  lineupQueryKey,
   updateLineupKey,
 } from '../queries'
 import type {
   LineupDraft,
   LineupSnapshot,
   SavedLineup,
-  SportKey,
+  LineupIdentity,
 } from '../types/lineup'
 
 type UpdateLineup = { base: SavedLineup; draft: LineupDraft }
 
-export function useUpdateLineup(sport: SportKey) {
+export function useUpdateLineup(identity: LineupIdentity) {
   const queryClient = useQueryClient()
-  const mutationKey = [...updateLineupKey, sport]
+  const mutationKey = updateLineupKey(identity)
   const filters = { mutationKey, exact: true } as const
   const latest = useMutationState({ filters }).at(-1)
   const pending =
@@ -32,15 +33,9 @@ export function useUpdateLineup(sport: SportKey) {
 
   function cache(saved: SavedLineup) {
     queryClient.setQueryData<LineupSnapshot>(
-      lineupsQueryKey,
+      lineupQueryKey(saved),
       (snapshot) =>
-        snapshot && {
-          ...snapshot,
-          lineups: {
-            ...snapshot.lineups,
-            [saved.sport]: keepLatest(snapshot.lineups[saved.sport], saved),
-          },
-        },
+        snapshot && reconcileSnapshot(snapshot, { ...snapshot, lineup: saved }),
     )
   }
 
@@ -49,13 +44,15 @@ export function useUpdateLineup(sport: SportKey) {
     retry: false,
     networkMode: 'always',
     mutationFn: async ({ base, draft }: UpdateLineup): Promise<SavedLineup> => {
+      const { sport, mode, formation } = base
       if (
-        queryClient.getQueryData<LineupSnapshot>(lineupsQueryKey)?.lineups[
-          base.sport
-        ].version !== base.version
+        queryClient.getQueryData<LineupSnapshot>(lineupQueryKey(base))?.lineup
+          .version !== base.version
       ) {
         boardPerf('lineups.conflict.local', {
-          sport: base.sport,
+          sport,
+          mode,
+          formation,
           baseVersion: base.version,
         })
         throw new LineupRequestError(
@@ -65,17 +62,19 @@ export function useUpdateLineup(sport: SportKey) {
       }
       try {
         const patch = boardTimer('lineups.patch.browser')
-        const response = await fetch(`/api/lineups/${base.sport}`, {
+        const response = await fetch(lineupUrl(base, true), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...serializeDraft(draft),
+            placements: serializeDraft(draft),
             version: base.version,
           }),
         })
         const body = await response.json()
         patch({
-          sport: base.sport,
+          sport,
+          mode,
+          formation,
           baseVersion: base.version,
           status: response.status,
         })
@@ -100,11 +99,11 @@ export function useUpdateLineup(sport: SportKey) {
       if (error instanceof LineupRequestError && error.current)
         cache(error.current)
     },
-    onSettled: (_saved, error) => {
+    onSettled: (_saved, error, { base }) => {
       // A network or server error can arrive after the database has committed.
       if (error instanceof LineupRequestError && error.status >= 500) {
         void queryClient.invalidateQueries({
-          queryKey: lineupsQueryKey,
+          queryKey: lineupQueryKey(base),
           exact: true,
         })
       }
@@ -116,7 +115,12 @@ export function useUpdateLineup(sport: SportKey) {
     error: latest?.error instanceof Error ? latest.error : null,
     submit(base: SavedLineup, draft: LineupDraft) {
       if (queryClient.isMutating(filters)) return false
-      boardPerf('lineups.interaction', { sport, baseVersion: base.version })
+      boardPerf('lineups.interaction', {
+        sport: base.sport,
+        mode: base.mode,
+        formation: base.formation,
+        baseVersion: base.version,
+      })
       mutation.mutate({ base, draft })
       return true
     },

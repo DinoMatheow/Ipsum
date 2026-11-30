@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { RealtimeChannel, Session } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { sportConfigs } from '@/modules/lineups/config/sports'
-import { lineupsQueryKey, updateLineupKey } from '@/modules/lineups/queries'
+import { isVersion, parseIdentity } from '@/modules/lineups/identity'
+import {
+  lineupQueryKey,
+  lineupsQueryKey,
+  updateLineupKey,
+} from '@/modules/lineups/queries'
 import type {
   LineupSnapshot,
   SavedLineup,
-  SportKey,
+  LineupIdentity,
 } from '@/modules/lineups/types/lineup'
 import { playersQueryKey } from '@/modules/players/queries'
 import { boardPerf } from '../performance'
@@ -36,30 +40,33 @@ export function useTeamRealtime() {
     let hasConnected = false
     let subscribedUser: string | undefined
     let rejoin: ReturnType<typeof setTimeout> | undefined
-    const waitingVersions = new Map<SportKey, number>()
+    const receivedVersions = new Map<string, number>()
+    const waitingVersions = new Map<
+      string,
+      { identity: LineupIdentity; version: number }
+    >()
 
     function flushLineupEvents() {
-      let needsRefresh = false
-      const snapshot = queryClient.getQueryData<LineupSnapshot>(lineupsQueryKey)
-      for (const [sport, version] of waitingVersions) {
-        if ((snapshot?.lineups[sport].version ?? -1) >= version) {
-          waitingVersions.delete(sport)
+      for (const [id, { identity, version }] of waitingVersions) {
+        const key = lineupQueryKey(identity)
+        const snapshot = queryClient.getQueryData<LineupSnapshot>(key)
+        if ((snapshot?.lineup.version ?? -1) >= version) {
+          waitingVersions.delete(id)
           continue
         }
         const pending = queryClient.getMutationCache().find({
-          mutationKey: [...updateLineupKey, sport],
+          mutationKey: updateLineupKey(identity),
           exact: true,
           status: 'pending',
         })
         const base = (
           pending?.state.variables as { base: SavedLineup } | undefined
         )?.base
-        // A commit can arrive over the socket before its PATCH response arrives.
+        // A commit can arrive before its PATCH response.
         if (base && version === base.version + 1) continue
-        waitingVersions.delete(sport)
-        needsRefresh = true
+        waitingVersions.delete(id)
+        void refreshQuery(key)
       }
-      if (needsRefresh) void refreshQuery(lineupsQueryKey)
     }
 
     const unsubscribeMutations = queryClient
@@ -69,14 +76,14 @@ export function useTeamRealtime() {
           flushLineupEvents()
       })
 
-    async function refreshQuery(queryKey: QueryKey) {
-      await queryClient.cancelQueries({ queryKey, exact: true })
-      if (active) await queryClient.invalidateQueries({ queryKey, exact: true })
+    async function refreshQuery(queryKey: QueryKey, exact = true) {
+      await queryClient.cancelQueries({ queryKey, exact })
+      if (active) await queryClient.invalidateQueries({ queryKey, exact })
     }
 
     function refresh() {
       void refreshQuery(playersQueryKey)
-      void refreshQuery(lineupsQueryKey)
+      void refreshQuery(lineupsQueryKey, false)
     }
 
     async function removeChannel() {
@@ -123,22 +130,15 @@ export function useTeamRealtime() {
             })
             .on('broadcast', { event: 'lineups' }, ({ payload }) => {
               if (!active || channel !== next) return
-              const { sport, version } = payload ?? {}
-              if (
-                typeof sport !== 'string' ||
-                !Object.hasOwn(sportConfigs, sport) ||
-                typeof version !== 'number' ||
-                !Number.isInteger(version)
-              ) {
-                void refreshQuery(lineupsQueryKey)
-                return
-              }
-              const key = sport as SportKey
-              boardPerf('lineups.broadcast', { sport, version })
-              waitingVersions.set(
-                key,
-                Math.max(waitingVersions.get(key) ?? -1, version),
-              )
+              const { sport, mode, formation, version } = payload ?? {}
+              const identity = parseIdentity(sport, mode, formation)
+              if (!identity || !isVersion(version)) return
+
+              boardPerf('lineups.broadcast', { ...identity, version })
+              const id = JSON.stringify(lineupQueryKey(identity))
+              if ((receivedVersions.get(id) ?? -1) >= version) return
+              receivedVersions.set(id, version)
+              waitingVersions.set(id, { identity, version })
               flushLineupEvents()
             })
             .subscribe((status) => {
@@ -178,9 +178,9 @@ export function useTeamRealtime() {
             session?.user.app_metadata.teamboard_member)
       ) {
         waitingVersions.clear()
+        receivedVersions.clear()
         void queryClient.resetQueries({
           queryKey: lineupsQueryKey,
-          exact: true,
         })
         void queryClient.resetQueries({
           queryKey: playersQueryKey,
