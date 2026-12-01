@@ -1,6 +1,6 @@
 
 import { positionNames } from '@/modules/lineups/config/sports'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { Player } from '../types/player'
 import { PlayerAvatar } from './player-avatar'
 
@@ -36,6 +36,7 @@ const typography = {
     nickname: 'text-sm',
     name: 'text-[10px]',
     brand: 'text-[7px]',
+    logo: 'text-lg',
   },
   pitch: {
     number: 'text-sm',
@@ -43,25 +44,39 @@ const typography = {
     nickname: 'text-[10px]',
     name: 'text-[8px]',
     brand: 'text-[5px]',
+    logo: 'text-[11px]',
   },
   bench: {
     number: 'text-xs',
     position: 'text-[7px]',
-    nickname: 'text-[9px]',
+    nickname: 'text-[8px]',
     name: 'text-[6px]',
     brand: 'text-[5px]',
+    logo: 'text-[8px]',
   },
   detail: {
-    number: 'text-3xl sm:text-4xl',
-    position: 'text-xs sm:text-sm',
+    number: 'text-4xl sm:text-5xl',
+    position: 'text-sm sm:text-base',
     nickname: 'text-lg sm:text-2xl',
     name: 'text-sm',
     brand: 'text-[10px]',
+    logo: 'text-3xl',
   },
 }
 
-const cardShape =
-  '[clip-path:polygon(50%_0,92%_8%,100%_15%,96%_74%,86%_85%,50%_100%,14%_85%,4%_74%,0_15%,8%_8%)]'
+// Silueta curva adaptable a cualquier tamaño.
+const cardPath = `
+  M 0.01 0.126
+  C 0.09 0.126 0.13 0.085 0.13 0.052
+  Q 0.5 -0.032 0.87 0.052
+  C 0.87 0.085 0.91 0.126 0.99 0.126
+  L 0.99 0.82
+  Q 0.99 0.872 0.92 0.895
+  Q 0.65 0.95 0.5 0.995
+  Q 0.35 0.95 0.08 0.895
+  Q 0.01 0.872 0.01 0.82
+  Z
+`
 
 export function PlayerCard({
   player,
@@ -70,10 +85,13 @@ export function PlayerCard({
   selected = false,
   render,
 }: Props) {
+  const shapeId = `ipsum-card-${useId()}`
   const compact = variant === 'bench'
+  const expanded = variant === 'profile' || variant === 'detail'
   const styles = typography[variant]
 
   const nickname = player.nickname?.trim()
+
   const displayName =
     player.showNickname && nickname ? nickname : player.name
 
@@ -111,212 +129,273 @@ export function PlayerCard({
     .filter(Boolean)
     .join(', ')
 
+  
+
   const content = (
-    <div
-      className={`
-        relative h-full w-full overflow-hidden
-        ${cardShape}
-        ${
-          selected
-            ? 'bg-gradient-to-br from-white via-pink-300 to-white'
-            : 'bg-gradient-to-br from-white via-[#a65e83] to-[#211820]'
-        }
-      `}
-    >
+    <>
+      {/* Marco SVG */}
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        className="pointer-events-none absolute"
+      >
+        <defs>
+          <clipPath
+            id={shapeId}
+            clipPathUnits="objectBoundingBox"
+          >
+            <path d={cardPath} />
+          </clipPath>
+        </defs>
+      </svg>
+
+      {/* Marco exterior metálico */}
       <div
+        style={{ clipPath: `url("#${shapeId}")` }}
         className={`
-          absolute inset-[2px] overflow-hidden
-          ${cardShape}
-          bg-gradient-to-br
-          from-[#fff0f6]
-          via-[#fac8dd]
-          to-[#e49aba]
+          pointer-events-none relative h-full w-full
+          overflow-hidden
+          ${
+            selected
+              ? 'bg-gradient-to-br from-white via-pink-300 to-white'
+              : 'bg-gradient-to-br from-[#ffeaf3] via-[#bd658c] to-[#74304f]'
+          }
         `}
       >
-        {/* Fondo luminoso */}
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none absolute inset-0
-            bg-[radial-gradient(ellipse_at_55%_30%,#ffffffaa_0%,transparent_65%)]
-          "
-        />
-
-        {/* Líneas diagonales */}
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none absolute inset-0
-            bg-[repeating-linear-gradient(135deg,transparent_0px,transparent_18px,#ffffff40_18px,#ffffff40_20px)]
-          "
-        />
-
-        {/* Panel geométrico izquierdo */}
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none absolute
-            -left-[35%] top-[12%]
-            h-[70%] w-[85%]
-            rotate-[35deg]
-            border-r border-white/70
-            bg-white/20
-          "
-        />
-
-        {/* Panel geométrico derecho */}
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none absolute
-            -right-[30%] top-[20%]
-            h-[70%] w-[65%]
-            -rotate-[35deg]
-            border-l border-white/60
-            bg-[#d77da5]/20
-          "
-        />
-
-        {/* Borde interior */}
-        <span
-          aria-hidden="true"
+        {/* Interior de la tarjeta */}
+        <div
+          style={{ clipPath: `url("#${shapeId}")` }}
           className={`
-            pointer-events-none absolute inset-[5px]
-            border border-white/60
-            ${cardShape}
+            absolute overflow-hidden
+            bg-gradient-to-br
+            from-[#fce1ec]
+            via-[#d994b4]
+            to-[#bd658c]
+            ${compact ? 'inset-px' : 'inset-[2px]'}
           `}
-        />
-
-        {/* Fotografía protagonista */}
-        <div
-          className="
-            pointer-events-none absolute
-            inset-x-[10%] top-[15%] bottom-[24%]
-            z-10 flex items-end justify-center
-          "
         >
-          <PlayerAvatar
-            src={player.avatar}
+          {/* Iluminación superior */}
+          <span
+            aria-hidden="true"
             className="
-              h-full w-full
-              object-contain object-bottom
-              drop-shadow-[0_2px_5px_#63274635]
+              absolute inset-0
+              bg-[radial-gradient(ellipse_at_65%_15%,#ffffffbb_0%,transparent_65%)]
             "
-            fallback={
-              <div
-                aria-hidden="true"
-                className={`
-                  m-auto grid aspect-square w-[55%]
-                  place-items-center rounded-full
-                  border border-white/60
-                  bg-white/25 font-black text-[#713b55]
-                  ${styles.number}
-                `}
-              >
-                {initials}
-              </div>
-            }
           />
-        </div>
 
-        {/* Número y posición superpuestos */}
-        <div
-          className="
-            pointer-events-none absolute left-[10%] top-[15%] z-20
-            flex flex-col items-start
-            text-[#211820]
-            [text-shadow:0_1px_3px_#ffffffcc]
-          "
-        >
+          {/* Decoración diagonal */}
           <span
+            aria-hidden="true"
+            className="
+              absolute inset-0
+              bg-[linear-gradient(145deg,transparent_30%,#ffffff45_30%,#ffffff45_36%,transparent_36%,transparent_48%,#ffffff30_48%,#ffffff30_49%,transparent_49%)]
+            "
+          />
+
+          {/* Marca de agua */}
+          <span
+            aria-hidden="true"
             className={`
-              font-black leading-none tracking-tighter
-              ${styles.number}
+              absolute -left-[4%] bottom-[30%]
+              whitespace-nowrap font-black italic
+              leading-none tracking-tighter
+              text-[#74304f]/15
+              ${
+                variant === 'detail'
+                  ? 'text-[100px]'
+                  : variant === 'profile'
+                    ? 'text-[52px]'
+                    : compact
+                      ? 'text-[20px]'
+                      : 'text-[32px]'
+              }
             `}
           >
-            {player.number}
+            IPSUM
           </span>
 
-          {!compact && position && (
-            <span
-              className={`
-                mt-0.5 font-extrabold uppercase leading-none
-                ${styles.position}
-              `}
-            >
-              {position}
-            </span>
-          )}
-        </div>
-
-        {/* Transición inferior */}
-        <span
-          aria-hidden="true"
-          className="
-            pointer-events-none absolute
-            inset-x-0 bottom-0 z-10 h-[38%]
-            bg-[linear-gradient(to_bottom,transparent_0%,#211820_53%,#171218_100%)]
-          "
-        />
-
-        {/* Identidad del jugador */}
-        <div
-          className="
-            pointer-events-none absolute inset-x-[14%] bottom-[16%] z-20
-            flex flex-col items-center
-            text-center [text-shadow:0_1px_3px_#211820]
-          "
-        >
-          <span
+          {/* Fotografía del jugador */}
+          <div
             className={`
-              w-full truncate
-              font-black uppercase leading-tight
-              tracking-tight text-white
-              ${styles.nickname}
+              absolute z-10 flex
+              items-end justify-center
+              ${
+                expanded
+                  ? 'left-[19%] right-0 top-[13%] bottom-[29%]'
+                  : compact
+                    ? 'inset-x-[5%] top-[15%] bottom-[29%]'
+                    : 'left-[12%] right-[2%] top-[12%] bottom-[27%]'
+              }
             `}
           >
-            {displayName}
-          </span>
+            <PlayerAvatar
+              src={player.avatar}
+              className="
+                h-full w-full
+                object-contain object-bottom
+                drop-shadow-[0_2px_4px_#74304f40]
+              "
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className={`
+                    m-auto grid aspect-square w-[55%]
+                    place-items-center rounded-full
+                    border border-white/60
+                    bg-white/25
+                    font-black text-[#74304f]
+                    ${styles.number}
+                  `}
+                >
+                  {initials}
+                </div>
+              }
+            />
+          </div>
 
-          {showRealName && (
+          {/* Dorsal, posición y monograma */}
+          <div
+            className="
+              absolute left-[9%] top-[16%] z-20
+              flex flex-col items-center
+              text-[#34212e]
+              [text-shadow:0_1px_2px_#ffffff80]
+            "
+          >
             <span
               className={`
-                w-full truncate
-                font-medium leading-tight
-                text-pink-200
-                ${styles.name}
+                font-black leading-none tracking-tighter
+                tabular-nums
+                ${styles.number}
               `}
             >
-              {player.name}
+              {player.number}
             </span>
-          )}
 
-          {!compact && variant !== 'pitch' && (
-            <>
-              <span
-                aria-hidden="true"
-                className="
-                  mt-1 mb-0.5 h-px w-[42%]
-                  bg-gradient-to-r
-                  from-transparent via-pink-200
-                  to-transparent
-                "
-              />
-
+            {!compact && position && (
               <span
                 className={`
-                  font-bold tracking-[0.25em]
-                  text-pink-100/85
-                  ${styles.brand}
+                  mt-0.5 font-extrabold uppercase
+                  leading-none
+                  ${styles.position}
                 `}
               >
-                IPSUM
+                {position}
               </span>
-            </>
-          )}
+            )}
+
+            {expanded && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="
+                    my-1.5 h-px w-full
+                    bg-[#74304f]/40
+                  "
+                />
+
+                <span
+                  aria-hidden="true"
+                  className={`
+                    font-black italic leading-none
+                    ${styles.logo}
+                  `}
+                >
+                  P
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Panel inferior Rose Metallic */}
+          <div
+            className={`
+              absolute inset-x-0 bottom-0 z-20
+              border-t border-[#fce1ec]/80
+              bg-gradient-to-br
+              from-[#bd658c]
+              via-[#9d426c]
+              to-[#74304f]
+              ${
+                expanded
+                  ? 'h-[30%]'
+                  : compact
+                    ? 'h-[31%]'
+                    : 'h-[28%]'
+              }
+            `}
+          >
+            {/* Identidad del jugador */}
+            <div
+              className={`
+                flex flex-col items-center
+                px-[9%] text-center
+                ${
+                  variant === 'detail'
+                    ? 'pt-2'
+                    : compact
+                      ? 'pt-px'
+                      : 'pt-0.5'
+                }
+              `}
+            >
+              <span
+                className={`
+                  w-full truncate
+                  font-black uppercase
+                  leading-tight tracking-tight
+                  text-white
+                  [text-shadow:0_1px_2px_#542039]
+                  ${styles.nickname}
+                `}
+              >
+                {displayName}
+              </span>
+
+              {showRealName && (
+                <span
+                  className={`
+                    w-full truncate
+                    font-medium leading-tight
+                    text-pink-100
+                    ${styles.name}
+                  `}
+                >
+                  {player.name}
+                </span>
+              )}
+
+              {expanded && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="
+                      mt-1 mb-0.5 h-px w-[40%]
+                      bg-gradient-to-r
+                      from-transparent
+                      via-pink-200/60
+                      to-transparent
+                    "
+                  />
+
+                  <span
+                    className={`
+                      font-bold leading-none
+                      tracking-[0.25em]
+                      text-pink-200
+                      ${styles.brand}
+                    `}
+                  >
+                    IPSUM
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   )
 
   return render ? (
