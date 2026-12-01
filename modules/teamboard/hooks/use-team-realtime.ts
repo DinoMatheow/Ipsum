@@ -13,7 +13,7 @@ import type {
   SavedLineup,
   LineupIdentity,
 } from '@/modules/lineups/types/lineup'
-import { playersQueryKey } from '@/modules/players/queries'
+import { playerGifsQueryKey, playersQueryKey } from '@/modules/players/queries'
 import { boardPerf } from '../performance'
 
 type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'pending'
@@ -81,8 +81,13 @@ export function useTeamRealtime() {
       if (active) await queryClient.invalidateQueries({ queryKey, exact })
     }
 
-    function refresh() {
+    function refreshPlayers() {
       void refreshQuery(playersQueryKey)
+      void refreshQuery(playerGifsQueryKey, false)
+    }
+
+    function refresh() {
+      refreshPlayers()
       void refreshQuery(lineupsQueryKey, false)
     }
 
@@ -126,7 +131,7 @@ export function useTeamRealtime() {
             .on('broadcast', { event: 'players' }, () => {
               if (!active || channel !== next) return
               boardPerf('players.broadcast')
-              void refreshQuery(playersQueryKey)
+              refreshPlayers()
             })
             .on('broadcast', { event: 'lineups' }, ({ payload }) => {
               if (!active || channel !== next) return
@@ -178,6 +183,7 @@ export function useTeamRealtime() {
             session?.user.app_metadata.teamboard_member)
       ) {
         waitingVersions.clear()
+        void queryClient.resetQueries({ queryKey: playerGifsQueryKey })
         receivedVersions.clear()
         void queryClient.resetQueries({
           queryKey: lineupsQueryKey,

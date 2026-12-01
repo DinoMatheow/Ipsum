@@ -5,6 +5,8 @@ import type {
   SportConfig,
 } from '@/modules/lineups/types/lineup'
 import { PlayerCard } from '@/modules/players/components/player-card'
+import { PlayerGif } from './player-gif'
+import { usePlayerGif } from '../hooks/use-player-gif'
 import type { Player } from '@/modules/players/types/player'
 import {
   Plus,
@@ -42,6 +44,7 @@ export function PlayerDetailDialog({
   lineupActionsDisabled: boolean
   onAssign: () => void
 }) {
+  const gif = usePlayerGif(selectedPlayer.id)
   const sport = config.key
 
   const nickname = selectedPlayer.nickname?.trim()
@@ -357,6 +360,19 @@ export function PlayerDetailDialog({
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="min-w-0 md:col-span-2">
+            <PlayerGif
+              key={selectedPlayer.id}
+              media={!gif.isError && gif.data?.url ? {
+                src: gif.data.url,
+                version: gif.data.version ?? undefined,
+                description: `GIF destacado de ${displayName}`,
+              } : undefined}
+              loading={gif.isPending}
+              error={gif.error?.message}
+            />
           </div>
 
           {/* Descripción */}

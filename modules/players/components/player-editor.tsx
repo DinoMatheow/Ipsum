@@ -3,6 +3,7 @@ import { descriptionMaxLength, nicknameMaxLength } from '../profile-settings'
 import type { Player, UpdatePlayer } from '../types/player'
 import { LoaderCircle, Lock, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { PlayerGifUpload } from './player-gif-upload'
 const editorLabel = 'flex flex-col gap-[5px] text-[10px] text-[#ded8e0]'
 const editorInput =
   'h-[35px] w-full rounded-[5px] border border-[#48414a] bg-[#141419] px-[9px] text-[11px] text-foreground focus-visible:outline-primary'
@@ -93,6 +94,7 @@ export function PlayerEditor({
         </label>
       </div>
       {avatarUpload}
+      <PlayerGifUpload playerId={player.id} disabled={busy || Boolean(disabledReason)} />
       <label className={editorLabel}>
         Apodo opcional
         <input

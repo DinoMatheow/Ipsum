@@ -3,6 +3,10 @@ import type { Player } from './types/player'
 
 export const playersQueryKey = ['players'] as const
 
+export const playerGifsQueryKey = ['player-gif'] as const
+export const playerGifQueryKey = (id: string) =>
+  [...playerGifsQueryKey, id] as const
+
 export async function cacheSavedPlayer(
   queryClient: QueryClient,
   saved: Player,
