@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { appName } from '@/lib/brand'
-import { LogOut, Share2, Shield } from 'lucide-react'
+import { LogOut, Share2 } from 'lucide-react'
 export function TeamHeader({
   onShare,
   onLogout,
@@ -14,9 +14,13 @@ export function TeamHeader({
         className="flex items-center gap-2 text-[17px] font-[750] tracking-[-.8px] whitespace-nowrap text-foreground no-underline max-[760px]:text-base"
         href="#"
       >
-        <span className="flex text-primary">
-          <Shield size={17} fill="currentColor" />
-        </span>
+        <img
+          src="/ipsum-monogram.svg"
+          width={24}
+          height={24}
+          alt=""
+          className="shrink-0"
+        />
         <span className="text-primary">{appName}</span>
       </a>
       <div className="flex h-8 items-center gap-2.5 border-l border-white/[.125] pl-[22px] max-[760px]:gap-[7px] max-[760px]:pl-3 max-[380px]:hidden [&_div]:flex [&_div]:flex-col [&_div]:gap-[3px] [&_small]:text-[10px] [&_small]:text-[#aaa5ad] max-[760px]:[&_small]:hidden [&_strong]:text-xs [&_strong]:font-[650]">

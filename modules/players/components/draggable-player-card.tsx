@@ -30,7 +30,7 @@ export function DraggablePlayerCard({
           aria-label={label}
           onClick={onClick}
           onDoubleClick={onDoubleClick}
-          className={`${className} cursor-grab active:cursor-grabbing data-[dragging]:opacity-[.28]`}
+          className={`${className} touch-none cursor-grab active:cursor-grabbing data-[dragging]:opacity-[.28]`}
           data-dragging={isDragging || undefined}
           style={
             transform

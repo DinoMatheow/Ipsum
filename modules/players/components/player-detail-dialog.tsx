@@ -72,15 +72,23 @@ export function PlayerDetailDialog({
 
   return (
     <div
-      className="modal-backdrop"
+      className="
+        fixed inset-x-0 top-0 z-20 grid h-dvh
+        grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]
+        place-items-center bg-[#08070bd9]
+        pt-[max(0.5rem,env(safe-area-inset-top))]
+        pr-[max(0.5rem,env(safe-area-inset-right))]
+        pb-[max(0.5rem,env(safe-area-inset-bottom))]
+        pl-[max(0.5rem,env(safe-area-inset-left))]
+      "
       onClick={onClose}
     >
       <section
         className="
           relative isolate
-          flex max-h-[92dvh] w-[calc(100%-24px)]
+          flex max-h-full w-full
           max-w-[820px] flex-col
-          overflow-y-auto overscroll-contain
+          overflow-x-hidden overflow-y-auto overscroll-contain
           rounded-2xl border border-pink-200/15
           bg-[#171419]
           shadow-[0_24px_80px_#00000080]
@@ -94,9 +102,9 @@ export function PlayerDetailDialog({
         {/* Encabezado */}
         <header
           className="
-            flex items-center justify-between
-            border-b border-white/10
-            px-5 py-4 sm:px-7
+            sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3
+            border-b border-white/10 bg-[#171419]
+            px-3 py-2 sm:px-6
           "
         >
           <div className="flex items-center gap-3">
@@ -129,11 +137,11 @@ export function PlayerDetailDialog({
           <button
             type="button"
             className="
-              grid size-9 cursor-pointer place-items-center
+              grid size-11 shrink-0 cursor-pointer touch-manipulation place-items-center
               rounded-full border border-white/10
               bg-white/5 text-zinc-300
               transition-colors hover:bg-white/10
-              hover:text-white
+              hover:text-white focus-visible:outline-2 focus-visible:outline-pink-300
             "
             onClick={onClose}
             aria-label="Cerrar"
@@ -145,18 +153,18 @@ export function PlayerDetailDialog({
         {/* Contenido principal */}
         <div
           className="
-            grid grid-cols-1 gap-6 p-4
-            sm:p-6
-            md:grid-cols-[300px_minmax(0,1fr)]
+            grid shrink-0 grid-cols-1 items-start gap-4 px-2 py-3
+            sm:gap-6 sm:p-6
+            md:grid-cols-[minmax(0,300px)_minmax(0,1fr)]
           "
         >
           {/* Tarjeta principal */}
           <div
             className="
-              relative flex flex-col items-center
+              relative flex min-w-0 flex-col items-center
               justify-center gap-4 overflow-hidden
               rounded-2xl border border-white/5
-              bg-[#1e1820] px-2 py-6
+              bg-[#1e1820] px-1 py-3 sm:px-2 sm:py-5
             "
           >
             {/* Iluminación decorativa */}
@@ -170,7 +178,7 @@ export function PlayerDetailDialog({
 
             <div
               className="
-                relative z-10
+                relative z-10 w-full max-w-[280px]
                 drop-shadow-[0_12px_20px_#00000060]
               "
             >
@@ -188,7 +196,7 @@ export function PlayerDetailDialog({
 
             <span
               className="
-                relative z-10 text-[10px]
+                relative z-10 text-center text-[10px]
                 font-semibold uppercase
                 tracking-[0.3em] text-pink-200/60
               "
@@ -198,7 +206,7 @@ export function PlayerDetailDialog({
           </div>
 
           {/* Información del jugador */}
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere]">
             <div>
               <div
                 className="
@@ -355,7 +363,7 @@ export function PlayerDetailDialog({
           {selectedPlayer.description.trim() && (
             <div
               className="
-                rounded-xl border border-white/10
+                min-w-0 rounded-xl border border-white/10
                 bg-white/[0.025] p-4
                 md:col-span-2
               "
@@ -371,7 +379,7 @@ export function PlayerDetailDialog({
 
               <p
                 className="
-                  break-words whitespace-pre-wrap
+                  whitespace-pre-wrap [overflow-wrap:anywhere]
                   text-sm leading-relaxed text-zinc-300
                 "
               >
@@ -384,22 +392,23 @@ export function PlayerDetailDialog({
         {/* Acciones */}
         <footer
           className="
-            flex flex-col gap-3
+            flex shrink-0 flex-col gap-2
             border-t border-white/10
-            bg-[#1c181e] p-4
+            bg-[#1c181e] p-3
             sm:flex-row sm:p-5
           "
         >
           <button
             type="button"
             className="
-              flex min-h-11 flex-1 cursor-pointer
+              flex min-h-11 min-w-0 flex-1 cursor-pointer touch-manipulation
               items-center justify-center gap-2
               rounded-xl border border-white/15
               bg-white/5 px-4 text-sm font-semibold
               text-zinc-200 transition-colors
               hover:border-pink-300/40
               hover:bg-pink-300/10
+              focus-visible:outline-2 focus-visible:outline-pink-300
             "
             onClick={onEdit}
           >
@@ -411,11 +420,12 @@ export function PlayerDetailDialog({
             <button
               type="button"
               className="
-                flex min-h-11 flex-1 cursor-pointer
+                flex min-h-11 min-w-0 flex-1 cursor-pointer touch-manipulation
                 items-center justify-center gap-2
                 rounded-xl bg-primary px-4
                 text-sm font-bold text-primary-foreground
                 transition-colors hover:bg-primary/90
+                focus-visible:outline-2 focus-visible:outline-pink-300
                 disabled:cursor-not-allowed
                 disabled:opacity-50
               "
@@ -430,11 +440,12 @@ export function PlayerDetailDialog({
             <button
               type="button"
               className="
-                flex min-h-11 flex-1 cursor-pointer
+                flex min-h-11 min-w-0 flex-1 cursor-pointer touch-manipulation
                 items-center justify-center gap-2
                 rounded-xl bg-primary px-4
                 text-sm font-bold text-primary-foreground
                 transition-colors hover:bg-primary/90
+                focus-visible:outline-2 focus-visible:outline-pink-300
                 disabled:cursor-not-allowed
                 disabled:opacity-50
               "

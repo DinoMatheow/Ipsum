@@ -9,21 +9,8 @@ export const metadata: Metadata = {
   description: `Organiza las alineaciones de fútbol 7, básquet y vóley de tu equipo con ${appName}.`,
   generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: { url: '/ipsum-monogram.svg', type: 'image/svg+xml', sizes: 'any' },
+    apple: { url: '/ipsum-apple-touch-icon.png', sizes: '180x180' },
   },
 }
 

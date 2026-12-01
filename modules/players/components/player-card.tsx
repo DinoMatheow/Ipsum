@@ -23,38 +23,38 @@ export const pitchCardSize =
   'h-[clamp(91px,11.2vw,119px)] w-[clamp(67px,8.3vw,90px)] max-[760px]:h-[clamp(73px,19vw,97px)] max-[760px]:w-[clamp(52px,14vw,72px)]'
 
 const cardSizes = {
-  profile: 'h-48 w-36',
+  profile: 'aspect-[3/4] w-36 max-w-full',
   pitch: pitchCardSize,
-  bench: 'h-[68px] w-[54px]',
-  detail: 'h-[320px] w-[240px] sm:h-[380px] sm:w-[280px]',
+  bench: 'h-[68px] w-[54px] shrink-0',
+  detail: 'aspect-[3/4] w-full max-w-[280px]',
 }
 
 const typography = {
   profile: {
-    number: 'text-3xl',
+    number: 'text-2xl',
     position: 'text-xs',
     nickname: 'text-sm',
     name: 'text-[10px]',
     brand: 'text-[7px]',
   },
   pitch: {
-    number: 'text-lg',
-    position: 'text-[9px]',
+    number: 'text-sm',
+    position: 'text-[8px]',
     nickname: 'text-[10px]',
-    name: 'text-[7px]',
+    name: 'text-[8px]',
     brand: 'text-[5px]',
   },
   bench: {
     number: 'text-xs',
     position: 'text-[7px]',
-    nickname: 'text-[8px]',
+    nickname: 'text-[9px]',
     name: 'text-[6px]',
     brand: 'text-[5px]',
   },
   detail: {
-    number: 'text-6xl',
-    position: 'text-lg',
-    nickname: 'text-2xl',
+    number: 'text-3xl sm:text-4xl',
+    position: 'text-xs sm:text-sm',
+    nickname: 'text-lg sm:text-2xl',
     name: 'text-sm',
     brand: 'text-[10px]',
   },
@@ -77,7 +77,7 @@ export function PlayerCard({
   const displayName =
     player.showNickname && nickname ? nickname : player.name
 
-  const showRealName = !compact
+  const showRealName = !compact && displayName !== player.name
 
   const initials = player.name
     .trim()
@@ -89,7 +89,6 @@ export function PlayerCard({
 
   const className = `
     relative isolate block select-none
-    ${variant === 'detail' ? '' : 'touch-none'}
     transition-[filter] duration-200
     focus-visible:outline-2
     focus-visible:outline-pink-300
@@ -192,7 +191,7 @@ export function PlayerCard({
         <div
           className="
             pointer-events-none absolute
-            inset-x-[3%] top-[8%] bottom-[19%]
+            inset-x-[10%] top-[15%] bottom-[24%]
             z-10 flex items-end justify-center
           "
         >
@@ -223,7 +222,7 @@ export function PlayerCard({
         {/* Número y posición superpuestos */}
         <div
           className="
-            absolute left-[11%] top-[15%] z-20
+            pointer-events-none absolute left-[10%] top-[15%] z-20
             flex flex-col items-start
             text-[#211820]
             [text-shadow:0_1px_3px_#ffffffcc]
@@ -241,7 +240,7 @@ export function PlayerCard({
           {!compact && position && (
             <span
               className={`
-                mt-0.5 font-extrabold uppercase
+                mt-0.5 font-extrabold uppercase leading-none
                 ${styles.position}
               `}
             >
@@ -255,17 +254,17 @@ export function PlayerCard({
           aria-hidden="true"
           className="
             pointer-events-none absolute
-            inset-x-0 bottom-0 z-10 h-[43%]
-            bg-[linear-gradient(to_bottom,transparent_0%,#211820_42%,#171218_100%)]
+            inset-x-0 bottom-0 z-10 h-[38%]
+            bg-[linear-gradient(to_bottom,transparent_0%,#211820_53%,#171218_100%)]
           "
         />
 
         {/* Identidad del jugador */}
         <div
           className="
-            absolute inset-x-[8%] bottom-[9%] z-20
+            pointer-events-none absolute inset-x-[14%] bottom-[16%] z-20
             flex flex-col items-center
-            text-center
+            text-center [text-shadow:0_1px_3px_#211820]
           "
         >
           <span
@@ -292,12 +291,12 @@ export function PlayerCard({
             </span>
           )}
 
-          {!compact && (
+          {!compact && variant !== 'pitch' && (
             <>
               <span
                 aria-hidden="true"
                 className="
-                  my-1 h-px w-[42%]
+                  mt-1 mb-0.5 h-px w-[42%]
                   bg-gradient-to-r
                   from-transparent via-pink-200
                   to-transparent
