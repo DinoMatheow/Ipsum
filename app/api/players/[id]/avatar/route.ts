@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { isSameOriginWrite } from '@/modules/auth/server'
 import {
   avatarAccessMessage,
   avatarBucket,
@@ -17,10 +18,7 @@ import {
   removeUnreferencedAvatar,
   withSignedAvatars,
 } from '@/modules/players/server/avatar-storage'
-import {
-  isLocalTestRequest,
-  isSameOrigin,
-} from '@/modules/players/server/local-test-access'
+import { isLocalTestRequest } from '@/modules/players/server/local-test-access'
 import { NextResponse } from 'next/server'
 
 export const runtime = 'nodejs'
@@ -33,12 +31,17 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
- const localTest = isLocalTestRequest(request)
-const localAdmin = isLocalTeamAdmin(request)
+  const localTest = isLocalTestRequest(request)
+  const localAdmin = isLocalTeamAdmin(request)
 
-if (!isSameOrigin(request) && !localTest && !localAdmin) {
-  return errorResponse(avatarAccessMessage, 403)
-}
+  if (
+    request.headers.has('origin') &&
+    !isSameOriginWrite(request) &&
+    !localTest &&
+    !localAdmin
+  ) {
+    return errorResponse(avatarAccessMessage, 403)
+  }
 
   try {
     const { id: requestedId } = await params
@@ -61,7 +64,7 @@ if (!isSameOrigin(request) && !localTest && !localAdmin) {
       .select('avatar_path')
       .eq('id', id)
       .maybeSingle()
-    if ((localTest || localAdmin) && lookupError?.code === '42501') {
+    if (lookupError?.code === '42501') {
       return errorResponse(playerWriteUnavailableMessage, 503)
     }
     if (lookupError) throw lookupError
@@ -113,7 +116,7 @@ if (!isSameOrigin(request) && !localTest && !localAdmin) {
           { id, path },
         )
       }
-      if ((localTest || localAdmin) && error.code === '42501') {
+      if (error.code === '42501') {
         return errorResponse(playerWriteUnavailableMessage, 503)
       }
       throw error

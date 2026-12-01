@@ -19,6 +19,7 @@ export async function getAvatarAccess(
 
   const localTest = isLocalTestRequest(request)
   const localAdmin = isLocalTeamAdmin(request)
+  const memberEditingEnabled = process.env.IPSUM_MEMBER_PROFILE_EDITING === 'true'
 
   const testPlayer =
     process.env.TEAMBOARD_LOCAL_TEST_PLAYER_ID
@@ -26,18 +27,19 @@ export async function getAvatarAccess(
       .toLowerCase()
 
   let editorIds: unknown
+  let canEditAsMember = false
 
-  if (!localTest) {
+  if (!localTest || memberEditingEnabled) {
     const authTimer = boardTimer('players.auth')
 
     const member =
       verifiedMember ??
       (await getMember(supabase).finally(authTimer))
 
-    if (!member) return null
+    if (!member && !localTest) return null
 
-    editorIds =
-      member.app_metadata.teamboard_avatar_editor_ids
+    canEditAsMember = memberEditingEnabled && Boolean(member)
+    editorIds = member?.app_metadata.teamboard_avatar_editor_ids
   }
 
   const admin = createAdminClient()
@@ -59,7 +61,8 @@ export async function getAvatarAccess(
     )
   }
 
-  const canEditLocally = (id: string) =>
+  const canEditProfile = (id: string) =>
+    canEditAsMember ||
     localAdmin ||
     (localTest && id === testPlayer)
 
@@ -70,7 +73,7 @@ export async function getAvatarAccess(
     canUpload: (id: string) =>
       privateBucket &&
       (
-        canEditLocally(id) ||
+        canEditProfile(id) ||
         (
           !localTest &&
           Array.isArray(editorIds) &&
@@ -78,7 +81,7 @@ export async function getAvatarAccess(
         )
       ),
 
-    canEditProfile: canEditLocally,
+    canEditProfile,
   }
 }
 
