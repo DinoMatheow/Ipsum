@@ -95,7 +95,7 @@ export function PlayerCard({
   const displayName =
     player.showNickname && nickname ? nickname : player.name
 
-  const showRealName = !compact && displayName !== player.name
+  const showRealName = !compact
 
   const initials = player.name
     .trim()
